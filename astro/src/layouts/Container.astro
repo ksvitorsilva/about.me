@@ -1,0 +1,21 @@
+---
+import Footer from "../components/Footer.astro";
+import Head from "./Head.astro";
+
+const { title, seoDesc, seoTitle } = Astro.props;
+---
+
+<html>
+  <Head title={title} seoTitle={seoTitle} seoDesc={seoDesc} />
+  <body class="dark:bg-slate-950 dark:text-white grid grid-rows-[1fr_auto] min-h-screen">
+    <main class="flex flex-col items-center justify-center gap-6">
+      <slot />
+    </main>
+    <Footer />
+    <style>
+      body {
+        font-family: "Carlito", san-serif;
+      }
+    </style>
+  </body>
+</html>
