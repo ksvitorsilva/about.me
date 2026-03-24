@@ -1,0 +1,9 @@
+{
+  "name": "about-me",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "astro": "pnpm --filter about-me-astro dev"
+  },
+  "packageManager": "pnpm@9.0.0"
+}

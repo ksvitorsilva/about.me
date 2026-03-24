@@ -1,0 +1,13 @@
+---
+---
+
+<footer class="text-center place-content-end py-4">
+  <small>Copyright &copy; <span id="copyright"></span> | All rights reserved</small>
+</footer>
+
+<script>
+  const element = document.querySelector("#copyright");
+  if (element !== null) {
+    element.textContent = new Date().getFullYear().toString();
+  }
+</script>
