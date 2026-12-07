@@ -1,47 +1,37 @@
-# Astro Starter Kit: Minimal
+# about.me: Astro
 
-```sh
-npm create astro@latest -- --template minimal
-```
+The [spec](../docs/spec.md) built with Astro 7, Tailwind 4 and typed.js, on the Vite+ toolchain.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/minimal)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/minimal)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/minimal/devcontainer.json)
+## Commands
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Run from this folder, after `pnpm install` at the repo root:
 
-## 🚀 Project Structure
+| Command        | Action                                                          |
+| -------------- | --------------------------------------------------------------- |
+| `pnpm dev`     | Dev server at http://localhost:4321                             |
+| `pnpm build`   | Type-check (`astro check`) and build the static site to `dist/` |
+| `pnpm preview` | Serve the built `dist/`                                         |
+| `pnpm check`   | Format, lint and type check (`vp check`), without changes       |
+| `pnpm fix`     | Same, fixing what it can (`vp check --fix`)                     |
 
-Inside of your Astro project, you'll see the following folders and files:
+Vite+ needs Node 22.18, 24.11 or 26 and newer.
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+## How it maps the spec
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+| Concern       | Where                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Pages         | `src/pages/[...lang]/index.astro` and `shelf.astro` generate one page per locale (`localeStaticPaths`); `src/pages/404.astro` |
+| i18n          | Astro's i18n routing in `astro.config.mjs`; `src/i18n.ts` loads the messages, typed so a missing key fails `astro check`        |
+| Themes        | `src/theme.ts` turns `themes.json` into CSS variables; `Head.astro` applies the saved theme before paint; `Footer.astro` has the controls |
+| Colors        | Tailwind tokens `bg`, `fg`, `accent`, `glow`, `selection`, mapped to the theme variables in `src/styles/global.css`            |
+| Easter eggs   | The `<script>` in `src/pages/[...lang]/index.astro`                                                                            |
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## Tooling
 
-Any static assets, like images, can be placed in the `public/` directory.
+- `vite.config.ts` configures `vp check` only: Oxfmt (with `.astro` support and Tailwind class sorting) and Oxlint. Astro builds through `astro.config.mjs` and doesn't read it.
+- The root `package.json` overrides `vite` with Vite+'s build of it (`@voidzero-dev/vite-plus-core`).
+- VS Code: install the recommended extensions; the Vite+ extension formats and fixes on save.
 
-## 🧞 Commands
+## Deploying
 
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+`wrangler.jsonc` deploys `dist/` to the `about-me-astro` Cloudflare Worker. See [Deploying](../docs/deploying.md).
