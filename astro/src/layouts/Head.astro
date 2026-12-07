@@ -1,14 +1,36 @@
 ---
 import { SEO } from "astro-seo";
-const { title, seoTitle, seoDesc } = Astro.props;
+import { defaultMode, defaultTheme, modes, storageKeys, themeCss, themeIds } from "../theme";
+
+const { seoTitle, seoDesc } = Astro.props;
 ---
 
 <head>
-  <SEO title={seoTitle} description={seoDesc} />
   <meta charset="UTF-8" />
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{title}</title>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <SEO title={seoTitle} description={seoDesc} />
+  <style is:inline set:html={themeCss()}></style>
+  <!-- Runs before the first paint so a saved theme never flashes the default one. -->
+  <script is:inline define:vars={{ themeIds, modes, defaultTheme, defaultMode, storageKeys }}>
+    let theme = defaultTheme;
+    let mode = defaultMode;
+    try {
+      const savedTheme = localStorage.getItem(storageKeys.theme);
+      const savedMode = localStorage.getItem(storageKeys.mode);
+      if (themeIds.includes(savedTheme)) theme = savedTheme;
+      if (modes.includes(savedMode)) mode = savedMode;
+    } catch {
+      // Storage blocked: keep the defaults.
+    }
+    const dark =
+      mode === "dark" ||
+      (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.dataset.mode = mode;
+    root.dataset.scheme = dark ? "dark" : "light";
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link

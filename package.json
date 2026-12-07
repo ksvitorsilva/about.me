@@ -5,5 +5,11 @@
   "scripts": {
     "astro": "pnpm --filter about-me-astro dev"
   },
-  "packageManager": "pnpm@9.0.0"
+  "packageManager": "pnpm@9.0.0",
+  "pnpm": {
+    "overrides": {
+      "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+      "vitest": "5.1.2"
+    }
+  }
 }
