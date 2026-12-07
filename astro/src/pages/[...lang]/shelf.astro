@@ -1,0 +1,77 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import boardGames from "@about-me/board-games/board-games.json";
+import Container from "../../layouts/Container.astro";
+import { defaultLocale, format, getMessages, localeStaticPaths } from "../../i18n";
+
+export const getStaticPaths = localeStaticPaths;
+
+const locale = Astro.currentLocale ?? defaultLocale;
+const t = getMessages(locale);
+
+// Tailwind only ships classes it finds in the source, so spans map to literal class names.
+const colSpan: Record<number, string> = {
+  1: "",
+  2: "md:col-span-2",
+  3: "md:col-span-3",
+};
+const rowSpan: Record<number, string> = {
+  1: "",
+  2: "md:row-span-2",
+  3: "md:row-span-3",
+};
+---
+
+<Container seoTitle={t.shelf.title} seoDesc={t.shelf.description}>
+  <div class="@container w-full">
+    <h1 class="sr-only">{t.shelf.heading}</h1>
+
+    <!-- Floating controls: the grid fills the screen, so they sit on top of it. -->
+    <p class="fixed top-4 left-4 z-10 rounded-full bg-bg/70 px-4 py-2 font-bold text-fg shadow-lg backdrop-blur">
+      {format(t.shelf.count, { count: boardGames.length })}
+    </p>
+    <a
+      href={getRelativeLocaleUrl(locale)}
+      aria-label={t.shelf.back}
+      title={t.shelf.back}
+      class="fixed top-4 right-4 z-10 rounded-full bg-bg/70 p-3 text-fg shadow-lg backdrop-blur hover:text-accent"
+    >
+      <svg
+        class="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9" />
+      </svg>
+    </a>
+
+    <!-- Square cells: a row is as tall as a column is wide, i.e. the grid width
+         (100cqw) minus the four 0.25rem gaps, split in five. -->
+    <ul class="grid grid-flow-dense grid-cols-1 gap-1 md:auto-rows-[calc((100cqw-1rem)/5)] md:grid-cols-5">
+      {boardGames.map(({ title, img, cols = 1, rows = 1 }) => (
+        <li
+          class:list={[
+            "relative aspect-square overflow-hidden bg-selection md:aspect-auto",
+            colSpan[cols],
+            rowSpan[rows],
+          ]}
+        >
+          <img
+            src={img}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            class="h-full w-full object-cover"
+          />
+          <span class="absolute inset-x-0 bottom-0 bg-black/50 px-3 py-2 text-white">{title}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Container>

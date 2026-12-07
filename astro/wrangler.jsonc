@@ -1,0 +1,11 @@
+// Cloudflare Workers: serve the Astro build output as a static site.
+// Each implementation in this repo deploys as its own Worker, named after its folder.
+{
+  "name": "about-me-astro",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Astro builds dist/404.html: unknown URLs get it with a 404 status.
+    "not_found_handling": "404-page",
+  },
+}
