@@ -16,6 +16,9 @@
 # Vite
 **/.vite/
 
+# Cloudflare Wrangler (local dev state)
+**/.wrangler/
+
 # ── TypeScript ────────────────────────────────────────────────────────────────
 **/*.tsbuildinfo
 
