@@ -1,2 +1,5 @@
 packages:
   - "astro"
+  - "board-games"
+  - "i18n"
+  - "themes"
