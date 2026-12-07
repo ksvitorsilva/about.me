@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "title": "Vitor Silva, Portfólio de Backend Engineer",
+    "description": "Backend Engineer com experiência em Node"
+  },
+  "home": {
+    "greeting": "Olá, sou o {name}",
+    "roles": [
+      "Sou <strong>Backend Engineer</strong>",
+      "Fanático por [ Automação, Gadgets, Autossustentabilidade ]",
+      "Amante de cães"
+    ],
+    "github": "Perfil no GitHub"
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "description": "Página não encontrada",
+    "message": "Perdido no espaço?",
+    "back": "Voltar ao início"
+  },
+  "shelf": {
+    "title": "Prateleira",
+    "description": "Jogos de tabuleiro na prateleira do Vitor Silva",
+    "heading": "A minha prateleira de jogos de tabuleiro",
+    "count": "{count} jogos",
+    "back": "Voltar ao início"
+  },
+  "footer": {
+    "copyright": "Copyright © {year} | Todos os direitos reservados",
+    "language": "Idioma",
+    "theme": "Tema",
+    "mode": "Modo de cor",
+    "modes": {
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Escuro"
+    }
+  }
+}

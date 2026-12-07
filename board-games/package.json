@@ -1,0 +1,10 @@
+{
+  "name": "@about-me/board-games",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Shared board-game shelf data for every implementation. Data only.",
+  "type": "module",
+  "exports": {
+    "./board-games.json": "./board-games.json"
+  }
+}
