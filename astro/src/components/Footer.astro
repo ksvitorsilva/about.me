@@ -1,0 +1,153 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { defaultLocale, format, getMessages, locales } from "../i18n";
+import { modes, themes } from "../theme";
+
+const locale = Astro.currentLocale ?? defaultLocale;
+const t = getMessages(locale);
+const year = new Date().getFullYear();
+
+// Localized pages (under src/pages/[...lang]/) keep the same page when switching
+// language; any other page, such as the 404, switches to the locale's home.
+const prefix = locale === defaultLocale ? "/" : `/${locale}/`;
+const isLocalized = Astro.routePattern.startsWith("/[...lang]");
+const path =
+  isLocalized && Astro.url.pathname.startsWith(prefix)
+    ? Astro.url.pathname.slice(prefix.length)
+    : "";
+
+// Icon paths for the color-mode buttons (24x24, stroked).
+const modeIcons: Record<string, string[]> = {
+  system: ["M3 5h18v11H3z", "M8 20h8", "M12 16v4"],
+  light: [
+    "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z",
+    "M12 2v2",
+    "M12 20v2",
+    "M4.9 4.9l1.4 1.4",
+    "M17.7 17.7l1.4 1.4",
+    "M2 12h2",
+    "M20 12h2",
+    "M4.9 19.1l1.4-1.4",
+    "M17.7 6.3l1.4-1.4",
+  ],
+  dark: ["M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"],
+};
+---
+
+<footer class="py-4 text-center">
+  <small set:html={format(t.footer.copyright, { year: `<span id="copyright">${year}</span>` })} />
+  <div class="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
+    <nav aria-label={t.footer.language} class="flex gap-3">
+      {Object.entries(locales).map(([code, name]) => (
+        <a
+          href={getRelativeLocaleUrl(code, path)}
+          hreflang={code}
+          lang={code}
+          title={name}
+          aria-current={code === locale ? "page" : undefined}
+          class="text-fg/80 uppercase hover:text-accent aria-[current=page]:font-bold aria-[current=page]:text-fg"
+        >
+          {code}
+        </a>
+      ))}
+    </nav>
+
+    <label>
+      <span class="sr-only">{t.footer.theme}</span>
+      <select
+        id="theme-select"
+        class="cursor-pointer rounded bg-bg text-fg/80 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        {Object.entries(themes).map(([id, theme]) => (
+          <option value={id}>{theme.name}</option>
+        ))}
+      </select>
+    </label>
+
+    <div role="group" aria-label={t.footer.mode} class="flex gap-1">
+      {modes.map((mode) => (
+        <button
+          type="button"
+          data-mode-button={mode}
+          aria-pressed="false"
+          aria-label={t.footer.modes[mode]}
+          title={t.footer.modes[mode]}
+          class="cursor-pointer rounded p-1 text-fg/80 hover:text-accent aria-pressed:bg-selection aria-pressed:text-fg"
+        >
+          <svg
+            class="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            {modeIcons[mode].map((d) => (
+              <path d={d} />
+            ))}
+          </svg>
+        </button>
+      ))}
+    </div>
+  </div>
+</footer>
+
+<script>
+  import {
+    applyPreference,
+    followSystemScheme,
+    isMode,
+    isThemeId,
+    loadSavedPreference,
+    readPreference,
+    savePreference,
+  } from "../theme";
+
+  // The build bakes in the build year; keep it current on the client.
+  const element = document.querySelector("#copyright");
+  if (element !== null) {
+    element.textContent = new Date().getFullYear().toString();
+  }
+
+  // Theme controls. Head.astro has already applied the saved choice before paint.
+  const select = document.querySelector<HTMLSelectElement>("#theme-select");
+  const modeButtons = document.querySelectorAll<HTMLButtonElement>("[data-mode-button]");
+
+  const syncControls = () => {
+    const { theme, mode } = readPreference();
+    if (select) select.value = theme;
+    modeButtons.forEach((button) =>
+      button.setAttribute("aria-pressed", String(button.dataset.modeButton === mode)),
+    );
+  };
+
+  select?.addEventListener("change", () => {
+    if (isThemeId(select.value)) savePreference(select.value, readPreference().mode);
+    syncControls();
+  });
+
+  modeButtons.forEach((button) =>
+    button.addEventListener("click", () => {
+      const mode = button.dataset.modeButton ?? null;
+      if (isMode(mode)) savePreference(readPreference().theme, mode);
+      syncControls();
+    }),
+  );
+
+  // Pick up a choice made elsewhere: in another tab, or on a page left before the
+  // browser restored this one from its back/forward cache.
+  const reloadSaved = () => {
+    const { theme, mode } = loadSavedPreference();
+    applyPreference(theme, mode);
+    syncControls();
+  };
+  window.addEventListener("storage", reloadSaved);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) reloadSaved();
+  });
+
+  followSystemScheme();
+  syncControls();
+</script>

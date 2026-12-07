@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+/* Theme colors: CSS variables from @about-me/themes, written by Head.astro (see src/theme.ts). */
+@theme inline {
+  --color-bg: var(--theme-background);
+  --color-fg: var(--theme-foreground);
+  --color-accent: var(--theme-accent);
+  --color-glow: var(--theme-glow);
+  --color-selection: var(--theme-selection);
+}
+
+::selection {
+  background-color: var(--theme-selection);
+}

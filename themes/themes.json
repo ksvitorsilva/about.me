@@ -1,0 +1,107 @@
+{
+  "defaultTheme": "night-owl",
+  "defaultMode": "system",
+  "modes": ["system", "light", "dark"],
+  "themes": {
+    "night-owl": {
+      "name": "Night Owl",
+      "light": {
+        "name": "Night Owl Light",
+        "source": "https://terminalcolors.com/themes/night-owl/light/",
+        "colors": {
+          "background": "#f6f6f6",
+          "foreground": "#403f53",
+          "accent": "#288ed7",
+          "glow": "#e0af02",
+          "selection": "#e0e0e0"
+        }
+      },
+      "dark": {
+        "name": "Night Owl",
+        "source": "https://terminalcolors.com/themes/night-owl/dark/",
+        "colors": {
+          "background": "#011627",
+          "foreground": "#cccccc",
+          "accent": "#82aaff",
+          "glow": "#7fdbca",
+          "selection": "#093b5e"
+        }
+      }
+    },
+    "github": {
+      "name": "GitHub",
+      "light": {
+        "name": "GitHub Light",
+        "source": "https://terminalcolors.com/themes/github/light/",
+        "colors": {
+          "background": "#f6f8fa",
+          "foreground": "#1f2328",
+          "accent": "#0969da",
+          "glow": "#1a7f37",
+          "selection": "#d0d7de"
+        }
+      },
+      "dark": {
+        "name": "GitHub Dark",
+        "source": "https://terminalcolors.com/themes/github/dark/",
+        "colors": {
+          "background": "#010409",
+          "foreground": "#e6edf3",
+          "accent": "#58a6ff",
+          "glow": "#3fb950",
+          "selection": "#264f78"
+        }
+      }
+    },
+    "catppuccin": {
+      "name": "Catppuccin",
+      "light": {
+        "name": "Catppuccin Latte",
+        "source": "https://terminalcolors.com/themes/catppuccin/latte/",
+        "colors": {
+          "background": "#eff1f5",
+          "foreground": "#4c4f69",
+          "accent": "#1e66f5",
+          "glow": "#ea76cb",
+          "selection": "#d8dae1"
+        }
+      },
+      "dark": {
+        "name": "Catppuccin Mocha",
+        "source": "https://terminalcolors.com/themes/catppuccin/mocha/",
+        "colors": {
+          "background": "#1e1e2e",
+          "foreground": "#cdd6f4",
+          "accent": "#89b4fa",
+          "glow": "#f5c2e7",
+          "selection": "#353748"
+        }
+      }
+    },
+    "dracula": {
+      "name": "Dracula",
+      "light": {
+        "name": "Alucard",
+        "source": "https://draculatheme.com/spec",
+        "colors": {
+          "background": "#fffbeb",
+          "foreground": "#1f1f1f",
+          "accent": "#644ac9",
+          "glow": "#a3144d",
+          "selection": "#cfcfde"
+        }
+      },
+      "dark": {
+        "name": "Dracula",
+        "source": "https://terminalcolors.com/themes/dracula/default/",
+        "colors": {
+          "background": "#282a36",
+          "foreground": "#f8f8f2",
+          "accent": "#bd93f9",
+          "glow": "#ff79c6",
+          "selection": "#44475a"
+        }
+      }
+    }
+  }
+}

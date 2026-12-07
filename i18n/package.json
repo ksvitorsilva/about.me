@@ -1,0 +1,11 @@
+{
+  "name": "@about-me/i18n",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Shared translations for every implementation. Data only: each framework loads it with its own i18n approach.",
+  "type": "module",
+  "exports": {
+    "./locales.json": "./locales.json",
+    "./messages/*.json": "./messages/*.json"
+  }
+}

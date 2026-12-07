@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "title": "Vitor Silva, Backend Engineer Portfolio",
+    "description": "Backend Engineer with expertise in Node"
+  },
+  "home": {
+    "greeting": "Hello, I'm {name}",
+    "roles": [
+      "I am a <strong>Backend Engineer</strong>",
+      "[ Automation, Gadget, Self-sustaining ] fanatic",
+      "Dog lover"
+    ],
+    "github": "GitHub profile"
+  },
+  "notFound": {
+    "title": "Not found",
+    "description": "Page not found",
+    "message": "Lost in space?",
+    "back": "Back home"
+  },
+  "shelf": {
+    "title": "Shelf",
+    "description": "Board games on Vitor Silva's shelf",
+    "heading": "My board-game shelf",
+    "count": "{count} games",
+    "back": "Back home"
+  },
+  "footer": {
+    "copyright": "Copyright © {year} | All rights reserved",
+    "language": "Language",
+    "theme": "Theme",
+    "mode": "Color mode",
+    "modes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  }
+}

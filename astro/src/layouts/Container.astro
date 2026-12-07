@@ -1,0 +1,24 @@
+---
+import Footer from "../components/Footer.astro";
+import Head from "./Head.astro";
+import "../styles/global.css";
+
+import { defaultLocale } from "../i18n";
+
+const { seoDesc, seoTitle } = Astro.props;
+---
+
+<html lang={Astro.currentLocale ?? defaultLocale}>
+  <Head seoTitle={seoTitle} seoDesc={seoDesc} />
+  <body class="grid min-h-screen grid-rows-[1fr_auto] bg-bg text-fg transition-colors">
+    <main class="flex flex-col items-center justify-center gap-6">
+      <slot />
+    </main>
+    <Footer />
+    <style>
+      body {
+        font-family: "Carlito", sans-serif;
+      }
+    </style>
+  </body>
+</html>
