@@ -8,4 +8,7 @@
     // Astro builds dist/404.html: unknown URLs get it with a 404 status.
     "not_found_handling": "404-page",
   },
+  // Lets non-production branches deploy a Preview (`wrangler preview`); the
+  // settings above apply to Previews too.
+  "previews": {},
 }
