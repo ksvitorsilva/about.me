@@ -18,13 +18,14 @@ Vite+ needs Node 22.18, 24.11 or 26 and newer.
 
 ## How it maps the spec
 
-| Concern       | Where                                                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Pages         | `src/pages/[...lang]/index.astro` and `shelf.astro` generate one page per locale (`localeStaticPaths`); `src/pages/404.astro` |
-| i18n          | Astro's i18n routing in `astro.config.mjs`; `src/i18n.ts` loads the messages, typed so a missing key fails `astro check`        |
-| Themes        | `src/theme.ts` turns `themes.json` into CSS variables; `Head.astro` applies the saved theme before paint; `Footer.astro` has the controls |
-| Colors        | Tailwind tokens `bg`, `fg`, `accent`, `glow`, `selection`, mapped to the theme variables in `src/styles/global.css`            |
-| Easter eggs   | The `<script>` in `src/pages/[...lang]/index.astro`                                                                            |
+| Concern      | Where                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pages        | `src/pages/[...lang]/index.astro` and `shelf.astro` generate one page per locale (`localeStaticPaths`); `src/pages/404.astro`                               |
+| i18n         | Astro's i18n routing in `astro.config.mjs`; `src/i18n.ts` loads the messages, typed so a missing key fails `astro check`                                    |
+| Themes       | `src/theme.ts` turns `themes.json` into CSS variables; `Head.astro` applies the saved theme before paint; `Footer.astro` has the controls                   |
+| Colors       | Tailwind tokens `bg`, `fg`, `accent`, `glow`, `selection`, mapped to the theme variables in `src/styles/global.css`                                         |
+| Easter eggs  | The `<script>` in `src/pages/[...lang]/index.astro`                                                                                                         |
+| Shelf mosaic | The inline `<script>` in `src/pages/[...lang]/shelf.astro`: justified rows before paint, then the living mosaic; cover sizes come from `src/board-games.ts` |
 
 ## Tooling
 

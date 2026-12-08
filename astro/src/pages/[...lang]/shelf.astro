@@ -1,6 +1,6 @@
 ---
 import { getRelativeLocaleUrl } from "astro:i18n";
-import boardGames from "@about-me/board-games/board-games.json";
+import { games } from "../../board-games";
 import Container from "../../layouts/Container.astro";
 import { defaultLocale, format, getMessages, localeStaticPaths } from "../../i18n";
 
@@ -8,27 +8,15 @@ export const getStaticPaths = localeStaticPaths;
 
 const locale = Astro.currentLocale ?? defaultLocale;
 const t = getMessages(locale);
-
-// Tailwind only ships classes it finds in the source, so spans map to literal class names.
-const colSpan: Record<number, string> = {
-  1: "",
-  2: "md:col-span-2",
-  3: "md:col-span-3",
-};
-const rowSpan: Record<number, string> = {
-  1: "",
-  2: "md:row-span-2",
-  3: "md:row-span-3",
-};
 ---
 
 <Container seoTitle={t.shelf.title} seoDesc={t.shelf.description}>
-  <div class="@container w-full">
+  <div class="w-full">
     <h1 class="sr-only">{t.shelf.heading}</h1>
 
     <!-- Floating controls: the grid fills the screen, so they sit on top of it. -->
     <p class="fixed top-4 left-4 z-10 rounded-full bg-bg/70 px-4 py-2 font-bold text-fg shadow-lg backdrop-blur">
-      {format(t.shelf.count, { count: boardGames.length })}
+      {format(t.shelf.count, { count: games.length })}
     </p>
     <a
       href={getRelativeLocaleUrl(locale)}
@@ -51,20 +39,22 @@ const rowSpan: Record<number, string> = {
       </svg>
     </a>
 
-    <!-- Square cells: a row is as tall as a column is wide, i.e. the grid width
-         (100cqw) minus the four 0.25rem gaps, split in five. -->
-    <ul class="grid grid-flow-dense grid-cols-1 gap-1 md:auto-rows-[calc((100cqw-1rem)/5)] md:grid-cols-5">
-      {boardGames.map(({ title, img, cols = 1, rows = 1 }) => (
+    <!-- Every cover keeps its real shape (--ratio, width / height), so nothing is
+         cropped. The script below turns the list into justified rows: each row
+         fills the width exactly and its covers share one height. Without
+         JavaScript it stays a plain 5-column grid. -->
+    <ul id="shelf" class="grid grid-cols-1 items-start gap-1 md:grid-cols-5">
+      {games.map(({ title, img, width, height }, index) => (
         <li
-          class:list={[
-            "relative aspect-square overflow-hidden bg-selection md:aspect-auto",
-            colSpan[cols],
-            rowSpan[rows],
-          ]}
+          class="relative aspect-(--ratio) w-full overflow-hidden bg-selection md:w-auto md:flex-[var(--ratio)_1_0%]"
+          style={`--ratio: ${width / height}; view-transition-name: tile-${index}`}
+          data-ratio={width / height}
         >
           <img
             src={img}
             alt=""
+            width={width}
+            height={height}
             loading="lazy"
             decoding="async"
             class="h-full w-full object-cover"
@@ -73,5 +63,111 @@ const rowSpan: Record<number, string> = {
         </li>
       ))}
     </ul>
+
+    <!-- Inline, right after the list, so the random layout is in place before the
+         first paint. -->
+    <script is:inline>
+      (() => {
+        const shelf = document.getElementById("shelf");
+        if (!shelf) return;
+
+        // How wide a row is, counted in square covers. Each row draws its own
+        // target in this range, so some rows are tall with a few covers and some
+        // are short with many.
+        const ROW_MIN = 3.5;
+        const ROW_MAX = 6.5;
+        const TICK_MS = 3000;
+
+        const random = (max) => Math.floor(Math.random() * max);
+        const shuffle = (list) => {
+          for (let i = list.length - 1; i > 0; i--) {
+            const j = random(i + 1);
+            [list[i], list[j]] = [list[j], list[i]];
+          }
+          return list;
+        };
+
+        // Splits covers, in order, into rows whose widths (the sum of their
+        // ratios) come closest to each row's random target. Every row is
+        // stretched to the full width, so any split leaves no gaps, the last row
+        // included; this just picks the one with the nicest heights.
+        const partition = (group) => {
+          const n = group.length;
+          const target = group.map(() => ROW_MIN + Math.random() * (ROW_MAX - ROW_MIN));
+          const best = Array.from({ length: n + 1 }, () => Infinity);
+          const end = Array.from({ length: n + 1 }, () => n);
+          best[n] = 0;
+          for (let i = n - 1; i >= 0; i--) {
+            let width = 0;
+            for (let j = i; j < n && width <= target[i] * 2; j++) {
+              width += group[j].ratio;
+              const cost = (width - target[i]) ** 2 + best[j + 1];
+              if (cost < best[i]) {
+                best[i] = cost;
+                end[i] = j + 1;
+              }
+            }
+          }
+          const rows = [];
+          for (let i = 0; i < n; i = end[i]) rows.push(group.slice(i, end[i]));
+          return rows;
+        };
+
+        // A flex row per line: each cover grows by its ratio and keeps its
+        // aspect ratio, so the covers in a row end up the same height. A
+        // full-width spacer forces each line break.
+        shelf.className =
+          "flex flex-col gap-1 md:flex-row md:flex-wrap md:items-start md:gap-x-1 md:gap-y-0";
+        const tiles = [...shelf.children].map((el) => ({ el, ratio: Number(el.dataset.ratio) }));
+        let rows = partition(shuffle(tiles));
+
+        const render = () => {
+          const children = [];
+          rows.forEach((row, i) => {
+            if (i > 0) {
+              const spacer = document.createElement("li");
+              spacer.ariaHidden = "true";
+              spacer.className = "hidden md:block md:h-1 md:basis-full";
+              children.push(spacer);
+            }
+            children.push(...row.map((tile) => tile.el));
+          });
+          shelf.replaceChildren(...children);
+        };
+        render();
+
+        // Then the shelf keeps moving: each tick takes two or three neighbouring
+        // rows, shuffles their covers and splits them into rows again. The rest
+        // of the shelf stays put, and every row is still full.
+        const step = () => {
+          if (rows.length < 2) return;
+          const first = random(rows.length - 1);
+          const count = 2 + random(2);
+          const pool = shuffle(rows.slice(first, first + count).flat());
+          rows.splice(first, count, ...partition(pool));
+          render();
+        };
+
+        // Only on wide screens, where covers share rows and nothing moves under
+        // a scrolling thumb, and never for people who asked for less motion.
+        const wide = matchMedia("(min-width: 48rem)");
+        const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+        setInterval(() => {
+          if (document.hidden || !wide.matches || calm.matches) return;
+          // Each cover has its own view-transition-name, so the browser animates
+          // it from its old spot and size to the new one.
+          if (document.startViewTransition) document.startViewTransition(step);
+          else step();
+        }, TICK_MS);
+      })();
+    </script>
   </div>
 </Container>
+
+<style is:global>
+  ::view-transition-group(*) {
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+</style>

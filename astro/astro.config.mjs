@@ -9,6 +9,10 @@ export default defineConfig({
     defaultLocale: i18n.defaultLocale,
     routing: { prefixDefaultLocale: false },
   },
+  // The shelf reads each cover's size from BoardGameGeek at build time.
+  image: {
+    domains: ["cf.geekdo-images.com"],
+  },
   vite: {
     plugins: [tailwindcss()],
   },
