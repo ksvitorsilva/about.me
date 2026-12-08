@@ -16,9 +16,9 @@ What every implementation must build. All copy comes from [`i18n/`](../i18n/), a
 
 | Feature         | Description                                                                         |
 | --------------- | ----------------------------------------------------------------------------------- |
-| **Games**       | Every game in `board-games.json`, in order: cover image and title                   |
+| **Games**       | Every game in `board-games.json`, in a random order on each visit: cover image and title |
 | **Count**       | Number of games in a floating badge, top left                                       |
-| **Grid**        | Full screen, edge to edge: 1 square column on mobile; 5 square columns from `md:`, tiles spanning their `cols`/`rows` |
+| **Grid**        | Full screen, edge to edge: 1 column on mobile; from `md:`, justified rows (see [Living mosaic](#living-mosaic)). Every cover keeps its real shape, never cropped |
 | **Home button** | Floating home icon, top right, back to the home page in the same locale             |
 
 ## 404 page
@@ -41,6 +41,14 @@ Either one opens the shelf in the current locale:
 
 - **Wave back:** 5 clicks or taps on the 👋, each within 800 ms of the previous one. Each click tilts the emoji, and the clicks must not select text.
 - **Konami code:** ↑ ↑ ↓ ↓ ← → ← → B A. Extra ↑ at the start still count. Keys typed in a form control (such as the theme select) or with Ctrl, Alt or Cmd held don't count.
+
+### Living mosaic
+
+- Each visit shuffles the covers and splits them into justified rows: every row fills the full width and its covers share one height, so there are no gaps, last row included. Each row draws a random width between 3.5 and 6.5 square covers, so row heights vary. The layout is in place before the first paint.
+- Each cover keeps its own aspect ratio, read from the image at build time.
+- From `md:`, every 3 s two or three neighboring rows shuffle their covers and split into rows again, animated (View Transitions where supported).
+- Paused while the tab is hidden or below `md:`; off with `prefers-reduced-motion: reduce`.
+- Without JavaScript, the covers sit in a plain 5-column grid, in file order.
 
 ### Language switcher
 
