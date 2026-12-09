@@ -15,13 +15,16 @@ const t = getMessages(locale);
     <h1 class="sr-only">{t.shelf.heading}</h1>
 
     <!-- Floating controls: the grid fills the screen, so they sit on top of it. -->
-    <p class="fixed top-4 left-4 z-10 rounded-full bg-bg/70 px-4 py-2 font-bold text-fg shadow-lg backdrop-blur">
+    <p
+      style="view-transition-name: shelf-count"
+      class="fixed top-4 left-4 z-10 rounded-full bg-bg/70 px-4 py-2 font-bold text-fg shadow-lg backdrop-blur">
       {format(t.shelf.count, { count: games.length })}
     </p>
     <a
       href={getRelativeLocaleUrl(locale)}
       aria-label={t.shelf.back}
       title={t.shelf.back}
+      style="view-transition-name: shelf-home"
       class="fixed top-4 right-4 z-10 rounded-full bg-bg/70 p-3 text-fg shadow-lg backdrop-blur hover:text-accent"
     >
       <svg
@@ -169,5 +172,27 @@ const t = getMessages(locale);
   ::view-transition-group(*) {
     animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  /* Only the covers move. During a view transition the page is drawn as
+     snapshots, with named elements (the covers) on top of everything else.
+     Unnamed, the floating controls would sink under the moving covers, and the
+     seasonal layer would crossfade from a frozen picture of itself, so its
+     snowflakes jump back for 0.8s. Naming them keeps them above the covers;
+     dropping the old snapshot and the fade shows them live the whole time. */
+  #season {
+    view-transition-name: season;
+  }
+  ::view-transition-old(root),
+  ::view-transition-old(season),
+  ::view-transition-old(shelf-count),
+  ::view-transition-old(shelf-home) {
+    display: none;
+  }
+  ::view-transition-new(root),
+  ::view-transition-new(season),
+  ::view-transition-new(shelf-count),
+  ::view-transition-new(shelf-home) {
+    animation: none;
   }
 </style>
