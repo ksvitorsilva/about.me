@@ -1,5 +1,6 @@
 ---
 import Footer from "../components/Footer.astro";
+import Seasons from "../components/Seasons.astro";
 import Head from "./Head.astro";
 import "../styles/global.css";
 
@@ -11,10 +12,13 @@ const { seoDesc, seoTitle } = Astro.props;
 <html lang={Astro.currentLocale ?? defaultLocale}>
   <Head seoTitle={seoTitle} seoDesc={seoDesc} />
   <body class="grid min-h-screen grid-rows-[1fr_auto] bg-bg text-fg transition-colors">
-    <main class="flex flex-col items-center justify-center gap-6">
+    <!-- overflow-x-clip: seasonal decorations may reach past the screen's edge on
+         narrow screens; clip them there instead of scrolling the page sideways. -->
+    <main class="flex flex-col items-center justify-center gap-6 overflow-x-clip">
       <slot />
     </main>
     <Footer />
+    <Seasons />
     <style>
       body {
         font-family: "Carlito", sans-serif;

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" overflow="visible">
+  <!-- Mud nest, cup side up, with three chicks begging, beaks open. -->
+  <g class="chick" style="animation-delay: 0s">
+    <circle cx="12" cy="8" r="4.2" fill="#9aa0a8" />
+    <circle cx="13.3" cy="6.8" r="0.8" fill="#111" />
+    <path d="M 10.4 4.6 L 12.2 -1.4 L 14.2 4.6 Z" fill="#ffcf3f" />
+  </g>
+  <g class="chick" style="animation-delay: -0.35s">
+    <circle cx="20" cy="8" r="4.2" fill="#9aa0a8" />
+    <circle cx="21.3" cy="6.8" r="0.8" fill="#111" />
+    <path d="M 18.4 4.6 L 20.2 -1.4 L 22.2 4.6 Z" fill="#ffcf3f" />
+  </g>
+  <g class="chick" style="animation-delay: -0.7s">
+    <circle cx="28" cy="8" r="4.2" fill="#9aa0a8" />
+    <circle cx="29.3" cy="6.8" r="0.8" fill="#111" />
+    <path d="M 26.4 4.6 L 28.2 -1.4 L 30.2 4.6 Z" fill="#ffcf3f" />
+  </g>
+  <path d="M 2 9 Q 4 20 20 20 Q 36 20 38 9 Z" fill="#8a6239" />
+  <path d="M 2 9 Q 20 12 38 9" fill="none" stroke="#b08458" stroke-width="2" stroke-linecap="round" />
+  <path d="M 8 13 q 4 2 8 0 M 20 15 q 5 2 10 -1 M 11 17 q 4 1 8 0" fill="none" stroke="#6d4a2a" stroke-width="1" />
+</svg>
