@@ -1,0 +1,2042 @@
+---
+// Seasonal decorations from @about-me/seasons. The page is built once, so the
+// season is picked on the client from the visitor's date, not at build time.
+---
+
+<div
+  id="season"
+  aria-hidden="true"
+  class="pointer-events-none fixed inset-0 z-[5] overflow-hidden select-none"
+></div>
+
+<script>
+  import { activeSeason, pickGlyph } from "../season";
+  // The drawings are shared by every implementation (seasons/assets/), inlined so CSS
+  // can animate their parts.
+  import batSvg from "@about-me/seasons/assets/bat.svg?raw";
+  import blossomSvg from "@about-me/seasons/assets/blossom.svg?raw";
+  import firesideSvg from "@about-me/seasons/assets/fireside.svg?raw";
+  import mapleSvg from "@about-me/seasons/assets/maple-leaf.svg?raw";
+  import nestBuildingSvg from "@about-me/seasons/assets/nest-building.svg?raw";
+  import nestSvg from "@about-me/seasons/assets/nest.svg?raw";
+  import sunbatherSvg from "@about-me/seasons/assets/sunbather.svg?raw";
+  import swallowFlyingSvg from "@about-me/seasons/assets/swallow-flying.svg?raw";
+  import swallowSvg from "@about-me/seasons/assets/swallow.svg?raw";
+  import umbrellaSvg from "@about-me/seasons/assets/umbrella.svg?raw";
+  import witchSvg from "@about-me/seasons/assets/witch.svg?raw";
+
+  const layer = document.querySelector<HTMLElement>("#season");
+  const season = activeSeason(new URL(window.location.href), new Date());
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  type Point = [x: number, y: number];
+
+  const random = (min: number, max: number) => min + Math.random() * (max - min);
+
+  /**
+   * The wire, as points every 0.05em, in em from the lights box's top-left corner:
+   * one smooth wave that runs across the text from one side to the other, crossing
+   * the letters, with each loose end drooping a little past the edge. Two gentle
+   * swells mixed together, so it never looks like a plain sine, with a random `shape`
+   * so it hangs differently on every visit.
+   */
+  function drapeWire(width: number, height: number, shape: WireShape): Point[] {
+    const middle = height / 2;
+    const { wavelength, phase, ripplePhase, ends } = shape;
+    const amplitude = Math.min(height * shape.amplitude, 0.6);
+
+    const points: Point[] = [];
+    for (let x = -0.15; x <= width + 0.15; x += 0.05) {
+      const swell = Math.sin((2 * Math.PI * x) / wavelength + phase);
+      const ripple = 0.22 * Math.sin((2 * Math.PI * x) / (wavelength / 2.3) + ripplePhase);
+      // The last half em at each end hangs loose: it eases down instead of being held up.
+      const fromEdge = Math.min(x + 0.15, width + 0.15 - x);
+      const loose = Math.max(0, 1 - fromEdge / 0.5);
+      const droop = ends * loose * loose;
+      points.push([x, middle + amplitude * (swell + ripple) + droop]);
+    }
+    return points;
+  }
+
+  type WireShape = {
+    wavelength: number;
+    amplitude: number;
+    phase: number;
+    ripplePhase: number;
+    ends: number;
+  };
+
+  /**
+   * The random part of a wire's shape, picked once per visit and kept when the wire is
+   * drawn again for a new size, so a resize reflows the same wire instead of a new one.
+   */
+  const wireShape = (): WireShape => ({
+    wavelength: random(4, 5.5),
+    amplitude: random(0.3, 0.36),
+    phase: random(0, 2 * Math.PI),
+    ripplePhase: random(0, 2 * Math.PI),
+    ends: random(0.3, 0.45),
+  });
+
+  /** Points `spacing` em apart along the wire, measured along its length. */
+  function evenlyAlong(points: Point[], spacing: number): Point[] {
+    const spots: Point[] = [];
+    let next = spacing / 2;
+    let walked = 0;
+    for (let i = 1; i < points.length; i += 1) {
+      const [x0, y0] = points[i - 1];
+      const [x1, y1] = points[i];
+      const step = Math.hypot(x1 - x0, y1 - y0);
+      while (walked + step >= next) {
+        const t = (next - walked) / step;
+        spots.push([x0 + t * (x1 - x0), y0 + t * (y1 - y0)]);
+        next += spacing;
+      }
+      walked += step;
+    }
+    return spots;
+  }
+
+  /** Christmas lights over `host`: evenly spaced bulbs hanging off one smooth wire. */
+  function stringOfLights(host: HTMLElement, shape: WireShape): HTMLElement {
+    const lights = document.createElement("span");
+    lights.className = "season-lights";
+    lights.setAttribute("aria-hidden", "true");
+
+    const [width, height] = spanLines(host, lights);
+    const toPct = ([x, y]: Point) => [(x / width) * 100, (y / height) * 100];
+
+    const wire = drapeWire(width, height, shape);
+    const path = wire
+      .map((point, i) => `${i === 0 ? "M" : "L"} ${toPct(point).join(" ")}`)
+      .join(" ");
+    // Stretched to the box; the stroke keeps its width thanks to non-scaling-stroke.
+    lights.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible"><path d="${path}" /></svg>`;
+
+    // Same gap between every bulb, colors in a steady red, green, gold, blue round, and
+    // a twinkle that ripples along the string instead of flashing at random.
+    evenlyAlong(wire, 0.4).forEach((spot, i) => {
+      const [left, top] = toPct(spot);
+      const bulb = document.createElement("span");
+      bulb.className = "season-bulb";
+      bulb.style.left = `${left}%`;
+      bulb.style.top = `${top}%`;
+      bulb.style.setProperty("--bulb", `var(--bulb-${i % 4})`);
+      bulb.style.setProperty("--tilt", `${random(-12, 12)}deg`);
+      bulb.style.setProperty("--twinkle", "1.6s");
+      bulb.style.setProperty("--swing", `${random(3, 4)}s`);
+      bulb.style.animationDelay = `${-i * 0.2}s`;
+      lights.append(bulb);
+    });
+    return lights;
+  }
+
+  /**
+   * A flowering vine across `host`: one smooth stem (the same wave as the lights) that
+   * grows from one end to the other when the page opens, with leaves sprouting in
+   * turn on either side and a blossom every few leaves, each one popping open as the
+   * stem reaches it. Drawn again after a resize, it is shown `grown`, without growing
+   * a second time.
+   */
+  function floweringVine(host: HTMLElement, shape: WireShape, grown: boolean): HTMLElement {
+    const vine = document.createElement("span");
+    vine.className = grown ? "season-vine season-grown" : "season-vine";
+    vine.setAttribute("aria-hidden", "true");
+
+    const [width, height] = spanLines(host, vine);
+    const toPct = ([x, y]: Point) => [(x / width) * 100, (y / height) * 100];
+
+    const stem = drapeWire(width, height, shape);
+    const path = stem
+      .map((point, i) => `${i === 0 ? "M" : "L"} ${toPct(point).join(" ")}`)
+      .join(" ");
+    // Stretched to the box; the stroke keeps its width thanks to non-scaling-stroke.
+    vine.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible"><path d="${path}" /></svg>`;
+
+    const grow = 2.4; // seconds for the stem to reach the far end
+    const petals = ["#ffb3d1", "#fff2f8", "#d9c2ff"];
+    const spots = evenlyAlong(stem, 0.3);
+    spots.forEach(([x, y], i) => {
+      // The stem's direction here, from its neighbors, so leaves grow out of it.
+      const [ax, ay] =
+        stem[Math.max(0, Math.round(((x + 0.15) / (width + 0.3)) * (stem.length - 1)) - 1)];
+      const [bx, by] =
+        stem[
+          Math.min(
+            stem.length - 1,
+            Math.round(((x + 0.15) / (width + 0.3)) * (stem.length - 1)) + 1,
+          )
+        ];
+      const along = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
+      const delay = (grow * (x + 0.15)) / (width + 0.3);
+      const [left, top] = toPct([x, y]);
+
+      const bud = document.createElement("span");
+      bud.style.left = `${left}%`;
+      bud.style.top = `${top}%`;
+      bud.style.setProperty("--sprout", `${delay}s`);
+      bud.style.setProperty("--sway", `${random(2.5, 4)}s`);
+      if (i % 4 === 2) {
+        bud.className = "season-blossom";
+        bud.innerHTML = blossomSvg;
+        bud.style.color = petals[((i / 4) % 3) | 0];
+        bud.style.setProperty("--angle", `${random(0, 72)}deg`);
+        bud.style.setProperty("--size", `${random(0.2, 0.27)}em`);
+      } else {
+        bud.className = "season-leaf";
+        // Leaves alternate sides and lean forward, the way they grow along a stem.
+        bud.style.setProperty("--angle", `${along + (i % 2 === 0 ? -50 : 50)}deg`);
+      }
+      vine.append(bud);
+    });
+    return vine;
+  }
+
+  const svgNs = "http://www.w3.org/2000/svg";
+
+  /**
+   * Two SVG filters that melt `text`, from one stretched noise (narrow columns, nearly
+   * constant top to bottom), sized to the text's font so they look the same at every
+   * breakpoint, and seeded at random so the drips land somewhere else on every visit:
+   * - `wobble` shifts each column of the letters up or down a little;
+   * - `drip` wobbles exactly the same way and, here and there, also runs a letter
+   *   down into a drip with a rounded end. Shown only below the baseline (see the
+   *   CSS), so drips hang under the letters instead of streaking through them.
+   */
+  function meltFilters(text: HTMLElement): { wobble: string; drip: string; svg: SVGElement } {
+    const em = parseFloat(getComputedStyle(text).fontSize);
+    const id = `season-melt-${Math.floor(Math.random() * 1e6)}`;
+    const seed = Math.floor(random(1, 999));
+    const steps = [1, 2, 3, 4, 5, 6];
+
+    const filter = (name: string, drips: boolean) => `
+      <filter id="${id}-${name}" x="-5%" y="-15%" width="110%" height="170%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="${1 / (0.16 * em)} ${1 / (12 * em)}"
+          numOctaves="2" seed="${seed}" result="raw" />
+        <!-- The noise hugs 0.5; stretch it so it spans the whole 0 to 1 range. -->
+        <feComponentTransfer in="raw" result="noise">
+          <feFuncG type="linear" slope="4" intercept="-1.5" />
+        </feComponentTransfer>
+        <feComponentTransfer in="noise" result="wobbleMap">
+          <feFuncR type="linear" slope="0" intercept="0.5" />
+          <feFuncA type="linear" slope="0" intercept="1" />
+        </feComponentTransfer>
+        <feDisplacementMap in="SourceGraphic" in2="wobbleMap" scale="${0.07 * em}"
+          xChannelSelector="R" yChannelSelector="G" result="melted" />
+        ${
+          drips
+            ? `<!-- Only the strongest columns pull the letters down, the rest stay put. -->
+        <feComponentTransfer in="noise" result="dripMap">
+          <feFuncR type="linear" slope="0" intercept="0.5" />
+          <feFuncG type="table" tableValues="0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.3 0" />
+          <feFuncA type="linear" slope="0" intercept="1" />
+        </feComponentTransfer>
+        <!-- One shifted copy would float loose below the letter; a stack of copies
+             shifted 1/6, 2/6... of the way stretches it into one unbroken drip. -->
+        ${steps
+          .map(
+            (step) => `<feDisplacementMap in="melted" in2="dripMap" scale="${(step / 6) * 0.8 * em}"
+          xChannelSelector="R" yChannelSelector="G" result="drip${step}" />`,
+          )
+          .join("")}
+        <feMerge result="melted">
+          ${steps.map((step) => `<feMergeNode in="drip${step}" />`).join("")}
+          <feMergeNode in="melted" />
+        </feMerge>`
+            : ""
+        }
+        <!-- Goo: blur, then sharpen the edge again, so drips end in round blobs. -->
+        <feGaussianBlur in="melted" stdDeviation="${0.02 * em}" result="soft" />
+        <feColorMatrix in="soft" type="matrix"
+          values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -6" />
+      </filter>`;
+
+    const svg = document.createElementNS(svgNs, "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.style.position = "absolute";
+    svg.innerHTML = filter("wobble", false) + filter("drip", true);
+    document.body.append(svg);
+    return { wobble: `${id}-wobble`, drip: `${id}-drip`, svg };
+  }
+
+  /** Where the first line's baseline in `text` sits, in px below the top of `from`. */
+  function baselineOf(text: HTMLElement, from: HTMLElement = text): number {
+    const probe = document.createElement("span");
+    probe.style.cssText = "display: inline-block; width: 0; height: 0; vertical-align: baseline";
+    text.prepend(probe);
+    const offset = probe.getBoundingClientRect().top - from.getBoundingClientRect().top;
+    probe.remove();
+    return offset;
+  }
+
+  /**
+   * Where the text in `text` ends: the end of its last line, on that line's baseline,
+   * in px from the top-left corner of `from`.
+   */
+  function endOf(text: HTMLElement, from: HTMLElement): Point {
+    const probe = document.createElement("span");
+    probe.style.cssText = "display: inline-block; width: 0; height: 0; vertical-align: baseline";
+    text.append(probe);
+    const at = probe.getBoundingClientRect();
+    const box = from.getBoundingClientRect();
+    probe.remove();
+    return [at.left - box.left, at.top - box.top];
+  }
+
+  /**
+   * How far the greeting's lines reach across `host`, in px from its left edge: from
+   * the start of the leftmost line to the end of the rightmost. Once the greeting
+   * wraps, `host` is as wide as the screen, but centered lines leave room at both sides.
+   */
+  function linesSpan(host: HTMLElement): [left: number, right: number] {
+    const box = host.getBoundingClientRect();
+    const text = host.querySelector<HTMLElement>("[data-season-text]");
+    const rects = [text?.previousElementSibling, text]
+      .flatMap((element) => (element ? [...element.getClientRects()] : []))
+      .filter((rect) => rect.width > 0);
+    if (rects.length === 0) return [0, box.width];
+    return [
+      Math.min(...rects.map((rect) => rect.left)) - box.left,
+      Math.max(...rects.map((rect) => rect.right)) - box.left,
+    ];
+  }
+
+  /**
+   * Places `box` (lights or vine) over the greeting's lines, 0.3em past them on each
+   * side, and returns its size in em.
+   */
+  function spanLines(host: HTMLElement, box: HTMLElement): [width: number, height: number] {
+    const em = parseFloat(getComputedStyle(host).fontSize);
+    const hostBox = host.getBoundingClientRect();
+    const [left, right] = linesSpan(host);
+    box.style.left = `${left - 0.3 * em}px`;
+    box.style.right = `${hostBox.width - right - 0.3 * em}px`;
+    // 0.28em taller than the host (see the CSS).
+    return [(right - left) / em + 0.6, hostBox.height / em + 0.28];
+  }
+
+  /** A shuffled copy of `items` (Fisher-Yates). */
+  function shuffled<T>(items: readonly T[]): T[] {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  /**
+   * Copies of the whole greeting in `host`, stacked over it in the same box, one per
+   * class name, for effects that redraw the text in layers. The 👋 is kept as an
+   * invisible placeholder, so each copy wraps onto exactly the same lines as the real
+   * text. They are hidden from assistive tech and can't be selected or copied.
+   */
+  function textCopies(host: HTMLElement, text: HTMLElement, classNames: string[]): HTMLElement[] {
+    const wave = host.querySelector<HTMLElement>("#wave")?.textContent?.trim() ?? "";
+    return classNames.map((className) => {
+      const copy = document.createElement("span");
+      copy.className = `season-copy ${className}`;
+      copy.setAttribute("aria-hidden", "true");
+      const ghost = document.createElement("span");
+      ghost.className = "season-ghost";
+      ghost.textContent = wave;
+      copy.append(ghost, ` ${text.dataset.text ?? ""}`);
+      return copy;
+    });
+  }
+
+  /**
+   * A few bats flitting around the text: each one hovers near a spot on the edge of
+   * the greeting, flapping and drifting in a slow loop of its own.
+   */
+  function flockOfBats(): HTMLElement[] {
+    // [left %, top %] spots around the text: above, beside and below, never on the letters.
+    const spots = [
+      [random(-6, 4), random(-60, -30)],
+      [random(30, 55), random(-85, -55)],
+      [random(92, 104), random(-55, -25)],
+      [random(70, 95), random(110, 140)],
+      [random(5, 30), random(115, 140)],
+    ];
+    return spots.map(([left, top]) => {
+      const bat = document.createElement("span");
+      bat.className = "season-bat";
+      bat.setAttribute("aria-hidden", "true");
+      bat.innerHTML = batSvg;
+      bat.style.left = `${left}%`;
+      bat.style.top = `${top}%`;
+      bat.style.setProperty("--size", `${random(0.35, 0.6)}em`);
+      bat.style.setProperty("--dx", `${random(-0.5, 0.5)}em`);
+      bat.style.setProperty("--dy", `${random(-0.25, 0.25)}em`);
+      bat.style.setProperty("--drift", `${random(3, 6)}s`);
+      bat.style.setProperty("--flap", `${random(0.22, 0.32)}s`);
+      bat.style.animationDelay = `${-random(0, 6)}s`;
+      return bat;
+    });
+  }
+
+  /**
+   * A witch on her broom (witch.svg), a black cat riding behind her, bobbing on the
+   * wind with her cloak fluttering. Unless motion is reduced, she flies back and
+   * forth across the greeting without end, every pass on a path of its own.
+   */
+  function witchOnABroom(host: HTMLElement): HTMLElement {
+    const witch = document.createElement("span");
+    witch.className = "season-witch";
+    witch.setAttribute("aria-hidden", "true");
+    witch.innerHTML = `<span class="season-witch-bob">${witchSvg}</span>`;
+    if (!reducedMotion) fly(witch, host, Math.random() < 0.5 ? 1 : -1, random(-1.3, 0));
+    return witch;
+  }
+
+  /**
+   * One pass of the witch across `host`, heading right (`way` 1) or left (-1) from
+   * height `from` (em, from the host's top), then the next pass back the other way.
+   * Each pass is a random path: from one side to the other (her middle at the host's
+   * edges), ending at a random height, bowed up or down by a random amount, with a
+   * random wiggle. She tilts with the path and turns around at each end.
+   */
+  function fly(witch: HTMLElement, host: HTMLElement, way: 1 | -1, from: number): void {
+    const em = parseFloat(getComputedStyle(host).fontSize);
+    const widthEm = host.getBoundingClientRect().width / em;
+    // Mostly above the letters (the first line runs from 0 to 1em), sometimes skimming them.
+    const to = random(-1.4, 0.1);
+    const bow = random(-0.6, 0.45);
+    const wiggle = random(0, 0.15);
+    const waves = Math.floor(random(1, 4));
+    const height = (t: number) =>
+      Math.min(
+        0.5,
+        Math.max(
+          -1.7,
+          from +
+            (to - from) * t +
+            bow * Math.sin(Math.PI * t) +
+            wiggle * Math.sin(2 * Math.PI * waves * t),
+        ),
+      );
+
+    const steps = 24;
+    const frames: Keyframe[] = [];
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps;
+      const across = way === 1 ? t : 1 - t;
+      const slope =
+        (height(Math.min(1, t + 0.02)) - height(Math.max(0, t - 0.02))) / (0.04 * widthEm);
+      frames.push({
+        left: `calc(${across * 100}% - 0.8em)`,
+        top: `${height(t) - 0.48}em`,
+        // Nose up when climbing, down when diving, whichever way she faces.
+        rotate: `${Math.max(-25, Math.min(25, (way * Math.atan(slope) * 180) / Math.PI))}deg`,
+      });
+    }
+    // Facing the way she flies (the drawing faces right); the turn is eased in the CSS.
+    witch.style.setProperty("--facing", String(way));
+    const pass = witch.animate(frames, {
+      duration: Math.max(4, widthEm * random(0.55, 0.85)) * 1000,
+      easing: "ease-in-out",
+      fill: "forwards",
+    });
+    pass.onfinish = () => fly(witch, host, way === 1 ? -1 : 1, to);
+  }
+
+  const autumnColors = ["#e8590c", "#f59f00", "#c92a2a", "#b5651d", "#d9480f"];
+  const stillGreen = ["#8fae3e", "#6b8e23"];
+
+  /** A turning leaf's color; now and then (1 in 10) one that is still green. */
+  const autumnColor = () =>
+    Math.random() < 0.1
+      ? stillGreen[Math.floor(random(0, stillGreen.length))]
+      : autumnColors[Math.floor(random(0, autumnColors.length))];
+
+  /**
+   * A tree in autumn, drawn fresh each time in a 100×150 box with its foot at the
+   * bottom middle: a trunk forking into two branches, under a round crown of leaves
+   * in orange, gold, red and rust.
+   */
+  function autumnTree(): string {
+    const crown = Array.from({ length: 16 }, () => {
+      const angle = random(0, 2 * Math.PI);
+      const reach = random(0, 26);
+      const color = autumnColor();
+      return `<circle cx="${50 + Math.cos(angle) * reach}" cy="${54 + Math.sin(angle) * reach * 0.75}" r="${random(14, 21)}" fill="${color}" opacity="0.92" />`;
+    }).join("");
+    return `
+      <svg viewBox="0 0 100 150">
+        <path d="M 43 150 Q 46 110 47 84 L 32 62 L 37 59 L 50 75 L 64 56 L 69 59 L 54 86 Q 54 114 57 150 Z" fill="#6f4a2f" />
+        ${crown}
+      </svg>`;
+  }
+
+  /**
+   * Trees in autumn standing along the text, rooted on the first line's baseline
+   * (--ground) and rising behind the letters, swaying a little. Returns the trees, so
+   * leaves can fall from them.
+   */
+  function autumnGrove(count: number): HTMLElement[] {
+    return Array.from({ length: count }, (_, i) => {
+      const tree = document.createElement("span");
+      tree.className = "season-tree";
+      tree.setAttribute("aria-hidden", "true");
+      tree.style.left = `${((i + 0.5 + random(-0.2, 0.2)) / count) * 100}%`;
+      tree.style.setProperty("--height", `${random(1.6, 2.1)}em`);
+      tree.style.setProperty("--flip", Math.random() < 0.5 ? "-1" : "1");
+      tree.style.setProperty("--sway", `${random(3, 4.5)}s`);
+      tree.style.animationDelay = `${-random(0, 4)}s`;
+      tree.innerHTML = autumnTree();
+      return tree;
+    });
+  }
+
+  /**
+   * Every so often a leaf lets go of one of the trees in `host`: it tumbles down from
+   * the crown, swaying, lands on the ground in front of the letters, lies there a
+   * moment and fades away.
+   */
+  function dropLeaves(host: HTMLElement): void {
+    window.setInterval(() => {
+      if (document.hidden) return;
+      const trees = host.querySelectorAll<HTMLElement>(".season-tree");
+      const tree = trees[Math.floor(Math.random() * trees.length)];
+      if (!tree) return;
+      const height = parseFloat(tree.style.getPropertyValue("--height"));
+      const leaf = document.createElement("span");
+      leaf.className = "season-falling-leaf";
+      leaf.setAttribute("aria-hidden", "true");
+      leaf.innerHTML = mapleSvg;
+      leaf.style.color = autumnColor();
+      // Let go somewhere in the crown, which sits in the top half of the tree.
+      leaf.style.left = `calc(${tree.style.left} + ${random(-0.35, 0.35) * height}em)`;
+      leaf.style.setProperty("--from", `${height * random(0.5, 0.75)}em`);
+      leaf.style.setProperty("--drift", `${random(-0.5, 0.5)}em`);
+      leaf.style.setProperty("--spin", `${random(-1, 1) * 360}deg`);
+      leaf.style.setProperty("--tilt", `${random(-60, 60)}deg`);
+      leaf.addEventListener("animationend", () => leaf.remove(), { once: true });
+      host.append(leaf);
+    }, 650);
+  }
+
+  /**
+   * One palm frond as SVG paths: a quadratic stem from `from`, pulled toward `pull`,
+   * ending at `to`, with leaflets on both sides that droop under their own weight and
+   * get shorter toward the tip.
+   */
+  function frond(from: Point, pull: Point, to: Point, reach: number, gradient: string): string {
+    const stem = (t: number): Point => {
+      const u = 1 - t;
+      return [0, 1].map((k) => u * u * from[k] + 2 * u * t * pull[k] + t * t * to[k]) as Point;
+    };
+    const leaflets: string[] = [];
+    for (let i = 1; i <= 11; i += 1) {
+      const t = i / 12;
+      const [x, y] = stem(t);
+      const [nx, ny] = stem(Math.min(1, t + 0.01));
+      const along = Math.atan2(ny - y, nx - x);
+      const length = reach * (1 - t * 0.6);
+      for (const way of [-1, 1]) {
+        const angle = along + way * (Math.PI / 2.8);
+        const tip: Point = [
+          x + Math.cos(angle) * length,
+          y + Math.sin(angle) * length + length * 0.6,
+        ];
+        const mid: Point = [(x + tip[0]) / 2, (y + tip[1]) / 2];
+        const bulge = reach * 0.13 * (1 - t * 0.45);
+        const [px, py] = [-Math.sin(angle) * bulge, Math.cos(angle) * bulge];
+        leaflets.push(
+          `<path d="M ${x} ${y} Q ${mid[0] + px} ${mid[1] + py} ${tip[0]} ${tip[1]} Q ${mid[0] - px} ${mid[1] - py} ${x} ${y} Z" />`,
+        );
+      }
+    }
+    return `<g fill="url(#${gradient})">${leaflets.join("")}</g>
+      <path d="M ${from.join(" ")} Q ${pull.join(" ")} ${to.join(" ")}" fill="none" stroke="#2f6b2a" stroke-width="1.8" stroke-linecap="round" />`;
+  }
+
+  /**
+   * A coconut palm, drawn fresh each time in a 100×150 box with its foot at the bottom
+   * middle: a curved, ringed trunk, a crown of drooping fronds, and coconuts under it.
+   */
+  function palmTree(): string {
+    // Its own gradient id: ids must be unique on the page.
+    const gradient = `season-palm-leaf-${Math.floor(Math.random() * 1e9)}`;
+    const lean = random(-8, 8);
+    const top: Point = [50 + lean, 46];
+    const trunk = (t: number): Point => {
+      const u = 1 - t;
+      return [
+        u * u * 50 + 2 * u * t * (50 - lean) + t * t * top[0],
+        u * u * 150 + 2 * u * t * 100 + t * t * top[1],
+      ];
+    };
+    // The trunk: a tapering band along the curve, with rings across it.
+    const left: string[] = [];
+    const right: string[] = [];
+    const rings: string[] = [];
+    for (let i = 0; i <= 12; i += 1) {
+      const t = i / 12;
+      const [x, y] = trunk(t);
+      const half = 6 - t * 2.8;
+      left.push(`${x - half} ${y}`);
+      right.unshift(`${x + half} ${y}`);
+      if (i > 0 && i < 12) rings.push(`M ${x - half} ${y} Q ${x} ${y + 2.4} ${x + half} ${y}`);
+    }
+    // Fronds all around the crown, every one at its own angle and length.
+    const fronds = [-170, -138, -110, -80, -52, -22, 8]
+      .map((deg) => {
+        const rad = ((deg + random(-8, 8)) * Math.PI) / 180;
+        const length = random(46, 58);
+        const to: Point = [
+          top[0] + Math.cos(rad) * length,
+          top[1] + Math.sin(rad) * length + length * 0.5,
+        ];
+        const pull: Point = [
+          top[0] + Math.cos(rad) * length * 0.6,
+          top[1] + Math.sin(rad) * length * 0.6 - 6,
+        ];
+        return frond(top, pull, to, random(14, 18), gradient);
+      })
+      .join("");
+    const coconuts = [
+      [-4, 5],
+      [3, 6],
+      [0, 0],
+    ]
+      .map(
+        ([dx, dy]) =>
+          `<circle cx="${top[0] + dx}" cy="${top[1] + dy + 3}" r="4.2" fill="#6b4423" /><circle cx="${top[0] + dx - 1.3}" cy="${top[1] + dy + 1.8}" r="1.2" fill="#9c6b45" />`,
+      )
+      .join("");
+    return `
+      <svg viewBox="0 0 100 150">
+        <defs>
+          <linearGradient id="${gradient}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#5fd068" />
+            <stop offset="1" stop-color="#1f7a3a" />
+          </linearGradient>
+        </defs>
+        <path d="M ${left.join(" L ")} L ${right.join(" L ")} Z" fill="#a8743f" />
+        <path d="${rings.join(" ")}" fill="none" stroke="#7a5230" stroke-width="1.3" />
+        ${fronds}
+        ${coconuts}
+      </svg>`;
+  }
+
+  /**
+   * Coconut palms standing along the text, rooted on the first line's baseline
+   * (--ground) and rising behind the letters, swaying a little, with a coconut or two
+   * fallen at their feet.
+   */
+  function palmGrove(count: number): HTMLElement[] {
+    const items: HTMLElement[] = [];
+    for (let i = 0; i < count; i += 1) {
+      const at = ((i + 0.5 + random(-0.2, 0.2)) / count) * 100;
+      const tree = document.createElement("span");
+      tree.className = "season-palm";
+      tree.setAttribute("aria-hidden", "true");
+      tree.style.left = `${at}%`;
+      tree.style.setProperty("--height", `${random(1.7, 2.2)}em`);
+      tree.style.setProperty("--flip", Math.random() < 0.5 ? "-1" : "1");
+      tree.style.setProperty("--sway", `${random(3, 4.5)}s`);
+      tree.style.animationDelay = `${-random(0, 4)}s`;
+      tree.innerHTML = palmTree();
+      items.push(tree);
+
+      for (const offset of [random(-0.35, -0.15), random(0.12, 0.35)].slice(
+        0,
+        Math.random() < 0.5 ? 1 : 2,
+      )) {
+        const nut = document.createElement("span");
+        nut.className = "season-coconut";
+        nut.setAttribute("aria-hidden", "true");
+        nut.style.left = `calc(${at}% + ${offset}em)`;
+        items.push(nut);
+      }
+    }
+    return items;
+  }
+
+  /**
+   * Runs `measure` now and whenever the letters in `host` can move: the host changing
+   * size, or a web font finishing loading. A font can move the letters without changing
+   * the host's size (a greeting already as wide as the screen), so the resize alone
+   * is not enough.
+   */
+  function onLayout(host: HTMLElement, measure: () => void): void {
+    new ResizeObserver(measure).observe(host);
+    document.fonts.addEventListener("loadingdone", measure);
+  }
+
+  /**
+   * Keeps, on `host`, in px from its top-left corner: `--ground`, the first line's
+   * baseline, and `--end-x` and `--end-y`, where the last line ends, on its baseline.
+   */
+  function trackGround(host: HTMLElement, text: HTMLElement): void {
+    onLayout(host, () => {
+      const top = text.getBoundingClientRect().top - host.getBoundingClientRect().top;
+      host.style.setProperty("--ground", `${top + baselineOf(text)}px`);
+      const [x, y] = endOf(text, host);
+      host.style.setProperty("--end-x", `${x}px`);
+      host.style.setProperty("--end-y", `${y}px`);
+    });
+  }
+
+  /**
+   * Keeps a grove along `host`, about one tree every 3.5em: planted again only when the
+   * number of trees changes (a phone turned sideways, say), so a small reflow leaves
+   * the trees where they are. Their positions are percentages, so they follow the width.
+   */
+  function keepGrove(host: HTMLElement, selector: string, grove: (count: number) => HTMLElement[]) {
+    let planted = 0;
+    new ResizeObserver(() => {
+      const em = parseFloat(getComputedStyle(host).fontSize);
+      const count = Math.max(2, Math.round(host.getBoundingClientRect().width / em / 3.5));
+      if (count === planted) return;
+      planted = count;
+      host.querySelectorAll(selector).forEach((item) => item.remove());
+      host.append(...grove(count));
+    }).observe(host);
+  }
+
+  /**
+   * Swallows that have landed on the tops of the tall letters of the first line, a
+   * different flock on every visit: one or two birds on random letters, each one doing
+   * something the other isn't: singing (little notes float up from it), feeding the chicks in its nest, or
+   * building a nest, flying off for twigs and coming back.
+   */
+  function swallowsOnTheText(host: HTMLElement, text: HTMLElement): HTMLElement[] {
+    const em = parseFloat(getComputedStyle(text).fontSize);
+    const hostBox = host.getBoundingClientRect();
+    const node = [...text.childNodes].find(
+      (child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim(),
+    );
+    if (!node?.textContent) return [];
+
+    // Where each tall letter (capitals and letters like l, t, h) stands on the first line.
+    const range = document.createRange();
+    const firstLineTop = text.getBoundingClientRect().top;
+    const perches: number[] = [];
+    // Ranges count UTF-16 units, so step by each character's length, not by one.
+    let offset = 0;
+    for (const char of node.textContent) {
+      const start = offset;
+      offset += char.length;
+      if (!/[A-ZÀ-Ýbdfhklt]/.test(char)) continue;
+      range.setStart(node, start);
+      range.setEnd(node, offset);
+      const box = range.getBoundingClientRect();
+      if (box.top - firstLineTop > em * 0.5) continue; // not on the first line
+      perches.push(box.left + box.width / 2 - hostBox.left);
+    }
+    if (perches.length === 0) return [];
+
+    // Random letters, kept at least 0.9em apart so no two birds crowd one spot.
+    const wanted = Math.floor(random(1, 3));
+    const picks: number[] = [];
+    for (const x of shuffled(perches)) {
+      if (picks.length === wanted) break;
+      if (picks.every((taken) => Math.abs(x - taken) >= em * 0.9)) picks.push(x);
+    }
+    // Each bird does something different: one sings, one feeds, one builds, never two alike.
+    const roles = shuffled(["sing", "feed", "build"] as const);
+    const items: HTMLElement[] = [];
+    picks.forEach((x, i) => {
+      const role = roles[i];
+      const spot = document.createElement("span");
+      spot.className = `season-perch season-${role}`;
+      spot.setAttribute("aria-hidden", "true");
+      spot.style.left = `${x}px`;
+      if (role === "sing") {
+        spot.innerHTML = `<span class="season-swallow">${swallowSvg}</span>
+          <span class="season-note">♪</span><span class="season-note">♫</span>`;
+        spot.style.setProperty("--song", `${random(0, 2)}s`);
+      } else if (role === "feed") {
+        spot.innerHTML = `<span class="season-nest">${nestSvg}</span>
+          <span class="season-swallow">${swallowSvg}</span>`;
+      } else {
+        // Perched next to its nest, then off on a loop for another twig: two drawings,
+        // sitting and flying, swapped as it takes off and lands.
+        spot.innerHTML = `<span class="season-nest">${nestBuildingSvg}</span>
+          <span class="season-swallow season-builder">
+            <span class="season-sitting">${swallowSvg}</span>
+            <span class="season-flying">${swallowFlyingSvg}</span>
+          </span>`;
+      }
+      items.push(spot);
+    });
+    return items;
+  }
+
+  /**
+   * The cosy fireside (fireside.svg): a small fireplace with a crackling fire, someone
+   * standing with their back to it sipping hot chocolate, and the fire's warm glow.
+   */
+  function fireside(): HTMLElement {
+    const corner = document.createElement("span");
+    corner.className = "season-fireside";
+    corner.setAttribute("aria-hidden", "true");
+    corner.innerHTML = `<span class="season-hearth-glow"></span>${firesideSvg}`;
+    return corner;
+  }
+
+  /** The red and white beach umbrella (umbrella.svg), its pole planted at the bottom. */
+  function beachUmbrella(): HTMLElement {
+    const umbrella = document.createElement("span");
+    umbrella.className = "season-umbrella";
+    umbrella.setAttribute("aria-hidden", "true");
+    umbrella.innerHTML = umbrellaSvg;
+    return umbrella;
+  }
+
+  /**
+   * A man in a Hawaiian shirt and sunglasses, lying back on a pink flamingo pool float with
+   * his hands behind his head, drifting slowly along the text as if it were a pool,
+   * bobbing on little ripples (sunbather.svg).
+   */
+  function sunbather(): HTMLElement {
+    const floatie = document.createElement("span");
+    floatie.className = "season-floatie";
+    floatie.setAttribute("aria-hidden", "true");
+    floatie.innerHTML = `<span class="season-floatie-bob">${sunbatherSvg}</span>`;
+    floatie.style.animationDelay = `${-random(0, 40)}s`;
+    return floatie;
+  }
+
+  if (layer && season) {
+    layer.dataset.season = season.id;
+
+    // Pages opt in to the effects by marking the elements they decorate.
+    const effects = season.effects ?? [];
+    if (effects.includes("snow")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        const text = host.querySelector<HTMLElement>("[data-season-text]");
+        if (!text) return;
+        text.dataset.seasonSnow = "";
+        host.append(
+          ...textCopies(host, text, ["season-snow-caps", "season-snow-ice", "season-frost"]),
+        );
+      });
+    }
+    if (effects.includes("spooky")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        const text = host.querySelector<HTMLElement>("[data-season-text]");
+        if (!text) return;
+        text.dataset.seasonSpooky = "";
+        host.append(...textCopies(host, text, ["season-melt", "season-melt-drips"]));
+        // The filters are sized to the font and the drips cut at the baseline, so
+        // measure again whenever either can change: the web font arriving, a resize.
+        let filters: SVGElement | undefined;
+        onLayout(host, () => {
+          filters?.remove();
+          const melt = meltFilters(text);
+          filters = melt.svg;
+          host.style.setProperty("--season-wobble", `url(#${melt.wobble})`);
+          host.style.setProperty("--season-drip", `url(#${melt.drip})`);
+          host.style.setProperty("--season-baseline", `${baselineOf(text, host)}px`);
+        });
+      });
+    }
+    if (effects.includes("lights")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        // Hang the same wire again whenever the text reflows (a resize can wrap it onto
+        // more lines).
+        const shape = wireShape();
+        new ResizeObserver(() => {
+          host.querySelector(":scope > .season-lights")?.remove();
+          host.append(stringOfLights(host, shape));
+        }).observe(host);
+      });
+    }
+    if (effects.includes("spring")) {
+      document.querySelectorAll<HTMLElement>("[data-season-text]").forEach((text) => {
+        text.dataset.seasonSpring = "";
+      });
+    }
+    if (effects.includes("vine")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        // Draw the same vine again whenever the text reflows (a resize can wrap it onto
+        // more lines); it grows only the first time.
+        const shape = wireShape();
+        let grown = false;
+        new ResizeObserver(() => {
+          host.querySelector(":scope > .season-vine")?.remove();
+          host.append(floweringVine(host, shape, grown));
+          grown = true;
+        }).observe(host);
+      });
+    }
+    if (effects.includes("swallows")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        const text = host.querySelector<HTMLElement>("[data-season-text]");
+        if (!text) return;
+        // Land again whenever the letters move (a reflow, or the font arriving).
+        onLayout(host, () => {
+          host.querySelectorAll(":scope > .season-perch").forEach((perch) => perch.remove());
+          host.append(...swallowsOnTheText(host, text));
+        });
+      });
+    }
+    if (effects.includes("fireside")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        host.append(fireside());
+      });
+    }
+    if (effects.includes("bats")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        host.append(...flockOfBats());
+      });
+    }
+    if (effects.includes("witch")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        host.append(witchOnABroom(host));
+      });
+    }
+    if (effects.includes("beach")) {
+      document.querySelectorAll<HTMLElement>("[data-season-text]").forEach((text) => {
+        text.dataset.seasonBeach = "";
+      });
+    }
+    if (
+      effects.some((effect) =>
+        ["palms", "umbrella", "floatie", "trees", "swallows", "fireside"].includes(effect),
+      )
+    ) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        const text = host.querySelector<HTMLElement>("[data-season-text]");
+        if (text) trackGround(host, text);
+      });
+    }
+    if (effects.includes("palms")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        host.style.isolation = "isolate"; // so the palms can stand behind the text
+        keepGrove(host, ":scope > .season-palm, :scope > .season-coconut", palmGrove);
+      });
+    }
+    if (effects.includes("umbrella")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        host.style.isolation = "isolate"; // so the umbrella can stand behind the text
+        host.append(beachUmbrella());
+      });
+    }
+    if (effects.includes("floatie")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        host.append(sunbather());
+      });
+    }
+    if (effects.includes("autumn")) {
+      document.querySelectorAll<HTMLElement>("[data-season-text]").forEach((text) => {
+        text.dataset.seasonAutumn = "";
+      });
+    }
+    if (effects.includes("trees")) {
+      document.querySelectorAll<HTMLElement>("[data-season-around]").forEach((host) => {
+        host.style.isolation = "isolate"; // so the trees can stand behind the text
+        keepGrove(host, ":scope > .season-tree", autumnGrove);
+        if (!reducedMotion) dropLeaves(host);
+      });
+    }
+
+    // Moving particles are pure motion: skip them entirely when motion is reduced.
+    if (!reducedMotion) {
+      const p = season.particles;
+      const between = ([min, max]: number[]) => min + Math.random() * (max - min);
+      layer.dataset.motion = p.motion;
+      layer.style.setProperty("--season-color", `var(--theme-${p.color})`);
+
+      for (let i = 0; i < p.count; i += 1) {
+        const duration = between(p.durationSeconds);
+        const particle = document.createElement("span");
+        particle.className = "season-particle";
+        particle.style.setProperty("--x", `${Math.random() * 100}%`);
+        particle.style.setProperty("--size", `${between(p.sizeRem)}rem`);
+        particle.style.setProperty("--duration", `${duration}s`);
+        // A negative delay starts each particle mid-flight, so the screen is never empty.
+        particle.style.setProperty("--delay", `${-Math.random() * duration}s`);
+        particle.style.setProperty("--sway", `${p.swayPx * (Math.random() < 0.5 ? -1 : 1)}px`);
+        particle.style.setProperty("--turn", p.spin ? `${between([90, 220])}deg` : "0deg");
+
+        const glyph = document.createElement("span");
+        glyph.className = "season-glyph";
+        glyph.textContent = pickGlyph(p.glyphs);
+        particle.append(glyph);
+        layer.append(particle);
+      }
+    }
+  }
+</script>
+
+<style is:global>
+  #season {
+    color: color-mix(in oklab, var(--season-color, var(--theme-foreground)) 70%, transparent);
+  }
+
+  .season-particle {
+    position: absolute;
+    top: 0;
+    left: var(--x);
+    font-size: var(--size);
+    line-height: 1;
+    animation: season-fall var(--duration) linear var(--delay) infinite;
+  }
+
+  #season[data-motion="rise"] .season-particle {
+    animation-name: season-rise;
+  }
+
+  .season-glyph {
+    display: inline-block;
+    opacity: 0.85;
+    animation: season-sway calc(var(--duration) / 4) ease-in-out var(--delay) infinite alternate;
+  }
+
+  /* "beach": sunny sticker letters, cream white with a thick orange outline and a
+     turquoise shadow. Each drop-shadow outlines everything before it, so four short
+     ones in the four directions make one thick outline. */
+  [data-season-beach] {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    background: linear-gradient(180deg, #ffffff 30%, #ffe6c7 100%) 0 0 / 100% 1lh;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0.03em 0 0 #ff6a13) drop-shadow(-0.03em 0 0 #ff6a13)
+      drop-shadow(0 0.03em 0 #ff6a13) drop-shadow(0 -0.03em 0 #ff6a13)
+      drop-shadow(0.035em 0.06em 0 #12927f);
+  }
+
+  /* "palms": coconut palms rooted on the baseline (--ground), behind the letters,
+     swaying from their foot; some face the other way. */
+  .season-palm {
+    position: absolute;
+    z-index: -1;
+    top: calc(var(--ground, 0.85em) - var(--height));
+    height: var(--height);
+    aspect-ratio: 100 / 150;
+    translate: -50% 0;
+    scale: var(--flip) 1;
+    pointer-events: none;
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 0.03em 0.04em rgb(0 0 0 / 0.3));
+    animation: season-palm-sway var(--sway) ease-in-out infinite alternate;
+  }
+
+  .season-palm svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  @keyframes season-palm-sway {
+    from {
+      rotate: -2deg;
+    }
+    to {
+      rotate: 2.5deg;
+    }
+  }
+
+  /* A coconut fallen at a palm's foot, lying on the baseline in front of the letters. */
+  .season-coconut {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--ground, 0.85em) - 0.11em);
+    width: 0.13em;
+    height: 0.12em;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle at 35% 30%, #a0714a, #5a3a1e 60%);
+    box-shadow: 0 0.015em 0.02em rgb(0 0 0 / 0.35);
+  }
+
+  /* "umbrella": a beach umbrella planted behind the end of the greeting (the end of its
+     last line, --end-x and --end-y), leaning away from it. Placed by the end of the
+     text, not the host's edge, so on a narrow screen it stays beside the words. */
+  .season-umbrella {
+    position: absolute;
+    z-index: -1;
+    left: calc(var(--end-x, 100%) - 0.75em);
+    top: calc(var(--end-y, 0.85em) - 1.2em);
+    width: 1.5em;
+    height: 1.5em;
+    pointer-events: none;
+    rotate: 18deg;
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 0.03em 0.04em rgb(0 0 0 / 0.3));
+  }
+
+  .season-umbrella svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* "floatie": the sunbather drifts from one end of the text to the other and back,
+     the ring at the first line's baseline (--ground), bobbing as he goes. */
+  .season-floatie {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--ground, 0.85em) - 0.85em);
+    width: 1.7em;
+    height: 1.13em;
+    /* Where he floats when motion is reduced and the drift below is off. */
+    left: 4%;
+    pointer-events: none;
+    animation: season-drift 40s ease-in-out infinite alternate;
+  }
+
+  .season-floatie-bob {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0.03em 0.03em rgb(0 0 0 / 0.25));
+    animation: season-bob 2.6s ease-in-out infinite alternate;
+  }
+
+  .season-floatie svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .season-floatie .ripples ellipse {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    stroke-width: 1.2;
+    animation: season-ripple 3s ease-out infinite;
+  }
+
+  .season-floatie .ripples ellipse + ellipse {
+    animation-delay: -1.5s;
+  }
+
+  @keyframes season-drift {
+    from {
+      left: 4%;
+    }
+    to {
+      left: calc(96% - 1.7em);
+    }
+  }
+
+  @keyframes season-bob {
+    from {
+      translate: 0 -0.03em;
+      rotate: -3deg;
+    }
+    to {
+      translate: 0 0.03em;
+      rotate: 3deg;
+    }
+  }
+
+  @keyframes season-ripple {
+    from {
+      scale: 0.75;
+      opacity: 0.7;
+    }
+    to {
+      scale: 1.25;
+      opacity: 0;
+    }
+  }
+
+  /* "autumn": sticker letters in autumn red (bright at the top, deeper at the
+     bottom) with a thick cream outline, a thin dark red rim and a dark red 3D edge.
+     Each drop-shadow outlines everything before it, so four short cream ones in the
+     four directions make one thick outline. */
+  [data-season-autumn] {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    background: linear-gradient(180deg, #ef5a3c 20%, #d8322b 60%, #b01e2a 100%) 0 0 / 100% 1lh;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0.035em 0 0 #fde3a7) drop-shadow(-0.035em 0 0 #fde3a7)
+      drop-shadow(0 0.035em 0 #fde3a7) drop-shadow(0 -0.035em 0 #fde3a7)
+      drop-shadow(0 0 0.012em #8c2318) drop-shadow(0.03em 0.06em 0 #7a1a12);
+  }
+
+  /* "trees": trees in autumn rooted on the baseline (--ground), behind the letters,
+     swaying from their foot; some face the other way. */
+  .season-tree {
+    position: absolute;
+    z-index: -1;
+    top: calc(var(--ground, 0.85em) - var(--height));
+    height: var(--height);
+    aspect-ratio: 100 / 150;
+    translate: -50% 0;
+    scale: var(--flip) 1;
+    pointer-events: none;
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 0.03em 0.04em rgb(0 0 0 / 0.3));
+    animation: season-palm-sway var(--sway) ease-in-out infinite alternate;
+  }
+
+  .season-tree svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* A leaf letting go: it starts in a crown (--from above the ground), tumbles down
+     swaying in front of the letters, lies on the ground a moment and fades. */
+  .season-falling-leaf {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--ground, 0.85em) - 0.16em);
+    width: 0.2em;
+    height: 0.2em;
+    margin-left: -0.1em;
+    pointer-events: none;
+    filter: drop-shadow(0 0.02em 0.02em rgb(0 0 0 / 0.35));
+    animation: season-leaf-fall 5.5s linear forwards;
+  }
+
+  .season-falling-leaf svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  @keyframes season-leaf-fall {
+    0% {
+      translate: 0 calc(var(--from) * -1);
+      rotate: 0deg;
+      opacity: 0;
+    }
+    5% {
+      opacity: 1;
+    }
+    25% {
+      translate: var(--drift) calc(var(--from) * -0.72);
+    }
+    45% {
+      translate: calc(var(--drift) * -0.6) calc(var(--from) * -0.42);
+    }
+    62% {
+      translate: calc(var(--drift) * 0.4) 0;
+      rotate: var(--spin);
+    }
+    66%,
+    85% {
+      translate: calc(var(--drift) * 0.4) 0;
+      rotate: var(--tilt);
+      opacity: 1;
+    }
+    100% {
+      translate: calc(var(--drift) * 0.4) 0;
+      rotate: var(--tilt);
+      opacity: 0;
+    }
+  }
+
+  /* Layered copies of the greeting (see textCopies): same box, same lines. */
+  .season-copy {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .season-ghost {
+    display: inline-block;
+    visibility: hidden;
+  }
+
+  /* "snow": icy blue letters with a 3D edge, snow piled on every upward-facing edge
+     and frosting dripping down from the tops. The real text turns invisible but keeps
+     the layout (and stays selectable); three copies are stacked over it: snow caps,
+     then the ice letters, then the frosting. Every per-line pattern repeats once per
+     line (1lh). */
+  [data-season-snow] {
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Snow caps: a white copy nudged up, peeking out above every letter. */
+  .season-snow-caps {
+    z-index: 1;
+    translate: 0 -0.05em;
+    -webkit-text-fill-color: #fff;
+    text-shadow:
+      0.012em -0.012em 0 #fff,
+      -0.012em -0.012em 0 #f4fbff,
+      0 -0.025em 0.01em #fff;
+    filter: drop-shadow(0 0 0.02em rgb(40 90 130 / 0.45));
+  }
+
+  /* The ice letters: light at the top, deeper blue at the bottom, on a dark blue edge. */
+  .season-snow-ice {
+    z-index: 2;
+    background: linear-gradient(180deg, #e9fbff 10%, #8fdcf7 40%, #45b4e4 70%, #2a86bd 100%) 0 0 /
+      100% 1lh;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0.03em 0 #1d6e9c) drop-shadow(0 0.06em 0.05em rgb(0 0 0 / 0.35));
+  }
+
+  /* Frosting: a white copy on top, kept only in a band over the letter tops, plus
+     drips of two sizes hanging from it. */
+  .season-frost {
+    z-index: 3;
+    -webkit-text-fill-color: #fbfeff;
+    mask:
+      linear-gradient(#000 0 0.3em, transparent 0.3em) 0 0 / 100% 1lh repeat-y,
+      radial-gradient(0.04em 0.13em at 50% 0.28em, #000 96%, transparent) 0 0 / 0.41em 1lh,
+      radial-gradient(0.03em 0.08em at 50% 0.28em, #000 96%, transparent) 0.19em 0 / 0.57em 1lh;
+  }
+
+  /* "spooky": molten letters, hot yellow at the top through orange to blood red at
+     the bottom, with a dark outline and an orange glow. The real text turns invisible
+     but keeps the layout; two copies draw it: one wobbled by the --season-wobble
+     filter, one wobbled the same way plus drips (--season-drip), shown only from just
+     above each line's baseline down, so drips hang under the letters and never
+     streak through them. */
+  [data-season-spooky] {
+    -webkit-text-fill-color: transparent;
+  }
+
+  .season-melt,
+  .season-melt-drips {
+    z-index: 1;
+    background: linear-gradient(180deg, #ffd84a 15%, #ff8c1a 45%, #e5420f 72%, #8e0b0b 100%) 0 0 /
+      100% 1lh;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .season-melt {
+    filter: var(--season-wobble) drop-shadow(0.02em 0.02em 0 #2a0a24)
+      drop-shadow(-0.015em -0.01em 0 #2a0a24) drop-shadow(0 0 0.18em rgb(255 120 20 / 0.45));
+  }
+
+  .season-melt-drips {
+    /* Taller than the text, so the last line's drips have room below it. */
+    bottom: -0.6em;
+    filter: var(--season-drip) drop-shadow(0.02em 0.02em 0 #2a0a24)
+      drop-shadow(-0.015em -0.01em 0 #2a0a24);
+    --from-baseline: calc(var(--season-baseline) - 0.05em);
+    mask:
+      linear-gradient(transparent var(--from-baseline), #000 var(--from-baseline)) 0 0 / 100% 1lh
+        repeat-y,
+      linear-gradient(transparent calc(100% - 0.6em - 1lh + var(--from-baseline)), #000 0);
+  }
+
+  /* "bats": small bats flitting around the text. */
+  .season-bat {
+    position: absolute;
+    width: calc(var(--size) * 2);
+    height: var(--size);
+    pointer-events: none;
+    filter: drop-shadow(0 0 0.06em rgb(255 140 40 / 0.55));
+    animation: season-bat-drift var(--drift) ease-in-out infinite alternate;
+  }
+
+  .season-bat svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .season-bat .wing {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: season-bat-flap var(--flap) ease-in-out infinite alternate;
+  }
+
+  @keyframes season-bat-drift {
+    from {
+      translate: 0 0;
+      rotate: -6deg;
+    }
+    to {
+      translate: var(--dx) var(--dy);
+      rotate: 6deg;
+    }
+  }
+
+  @keyframes season-bat-flap {
+    from {
+      scale: 1 1;
+    }
+    to {
+      scale: 1 0.35;
+    }
+  }
+  /* "witch": a witch on a broom flying back and forth across the greeting, on a path
+     drawn in the script. Where she hovers when motion is reduced: above the end of
+     the first line. */
+  .season-witch {
+    position: absolute;
+    z-index: 5;
+    left: 70%;
+    top: -0.95em;
+    width: 1.6em;
+    height: 0.96em;
+    pointer-events: none;
+    filter: drop-shadow(0 0 0.07em rgb(255 140 40 / 0.55));
+  }
+
+  .season-witch-bob {
+    display: block;
+    width: 100%;
+    height: 100%;
+    animation: season-witch-bob 1.8s ease-in-out infinite alternate;
+  }
+
+  /* --facing: 1 heading right, -1 heading left; she swings round at each end. */
+  .season-witch svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    scale: var(--facing, 1) 1;
+    transition: scale 0.4s ease-in-out;
+  }
+
+  .season-witch .cloak {
+    transform-box: fill-box;
+    transform-origin: 100% 50%;
+    animation: season-witch-cloak 0.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes season-witch-bob {
+    from {
+      translate: 0 -0.04em;
+      rotate: -3deg;
+    }
+    to {
+      translate: 0 0.04em;
+      rotate: 2deg;
+    }
+  }
+
+  @keyframes season-witch-cloak {
+    from {
+      scale: 1 1;
+    }
+    to {
+      scale: 1.08 0.85;
+    }
+  }
+
+  /* "spring": fresh leafy letters, light spring green at the top to deep green at the
+     bottom, with a soft blossom-pink glow. */
+  [data-season-spring] {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    background: linear-gradient(180deg, #d8f7a8 12%, #8fd462 45%, #4caf50 75%, #2e7d32 100%) 0 0 /
+      100% 1lh;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0.025em 0 #1f5a24) drop-shadow(0 0 0.16em rgb(255 170 210 / 0.45));
+  }
+
+  /* "swallows": barn swallows perched on the letter tops, which stand about 0.66em
+     above the first line's baseline (--ground). */
+  .season-perch {
+    position: absolute;
+    user-select: none;
+    z-index: 1;
+    top: calc(var(--ground, 0.85em) - 0.66em);
+    pointer-events: none;
+  }
+
+  .season-perch svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .season-swallow {
+    position: absolute;
+    bottom: -0.01em;
+    left: -0.3em;
+    width: 0.6em;
+    height: 0.4em;
+    filter: drop-shadow(0 0.015em 0.02em rgb(0 0 0 / 0.3));
+  }
+
+  /* Singers lift their heads, beaks opening and shutting, as notes drift up. */
+  .season-sing .season-swallow {
+    transform-origin: 30% 90%;
+    animation: season-song-lift 2.4s ease-in-out var(--song) infinite;
+  }
+
+  .season-sing .beak-open {
+    animation: season-beak 0.3s steps(1) infinite;
+  }
+
+  .season-sing .beak-shut {
+    animation: season-beak 0.3s steps(1) 0.15s infinite;
+  }
+
+  .season-note {
+    position: absolute;
+    bottom: 0.28em;
+    left: 0.26em;
+    font-size: 0.24em;
+    line-height: 1;
+    color: #8fd462;
+    opacity: 0;
+    -webkit-text-fill-color: currentColor;
+    animation: season-note-float 2.4s ease-out var(--song) infinite;
+  }
+
+  .season-note + .season-note {
+    animation-delay: calc(var(--song) + 1.2s);
+  }
+
+  /* The nests sit on the letter; the feeder perches on the rim and dips to feed. */
+  .season-nest {
+    position: absolute;
+    bottom: -0.05em;
+    left: -0.26em;
+    width: 0.52em;
+    height: 0.26em;
+  }
+
+  .season-feed .season-swallow {
+    left: -0.66em;
+    bottom: 0.08em;
+    transform-origin: 40% 95%;
+    animation: season-feed-dip 2s ease-in-out infinite;
+  }
+
+  .season-nest .chick {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: season-chick-beg 0.7s ease-in-out infinite alternate;
+  }
+
+  /* The builder perches facing its half-built nest, then flies a loop: up and out to the
+     right, over the top and back round to the left, turning as it goes, and down onto
+     its perch again. It swaps to the flying drawing, wings flapping, while it's up. */
+  .season-build .season-swallow {
+    left: -0.5em;
+    animation: season-twig-loop 7s ease-in-out infinite;
+  }
+
+  /* The nest sits just in front of the builder's beak, so it faces its work. */
+  .season-build .season-nest {
+    left: 0.06em;
+  }
+
+  .season-build .twig {
+    opacity: 1;
+  }
+
+  .season-sitting,
+  .season-flying {
+    position: absolute;
+    inset: 0;
+  }
+
+  .season-sitting {
+    animation: season-sit 7s linear infinite;
+  }
+
+  .season-flying {
+    opacity: 0;
+    animation: season-fly 7s linear infinite;
+  }
+
+  .season-flying .wings {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: season-flap 0.16s ease-in-out infinite alternate;
+  }
+
+  @keyframes season-song-lift {
+    0%,
+    100% {
+      rotate: 0deg;
+    }
+    20%,
+    70% {
+      rotate: -14deg;
+    }
+  }
+
+  @keyframes season-beak {
+    0% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes season-note-float {
+    0% {
+      opacity: 0;
+      translate: 0 0;
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      translate: 0.9em -2.2em;
+      rotate: 15deg;
+    }
+  }
+
+  @keyframes season-feed-dip {
+    0%,
+    55%,
+    100% {
+      rotate: 0deg;
+    }
+    65%,
+    80% {
+      rotate: 28deg;
+    }
+  }
+
+  @keyframes season-chick-beg {
+    from {
+      scale: 1 0.85;
+    }
+    to {
+      scale: 1 1.12;
+    }
+  }
+
+  @keyframes season-twig-loop {
+    0%,
+    32% {
+      translate: 0 0;
+      scale: 1 1;
+    }
+    40% {
+      translate: 0.5em -0.4em;
+      scale: 1 1;
+    }
+    50% {
+      translate: 1.1em -0.9em;
+      scale: 1 1;
+    }
+    57% {
+      translate: 0.8em -1.25em;
+      scale: -1 1;
+    }
+    67% {
+      translate: -0.2em -1.3em;
+      scale: -1 1;
+    }
+    76% {
+      translate: -0.85em -0.8em;
+      scale: -1 1;
+    }
+    82% {
+      translate: -0.75em -0.45em;
+      scale: 1 1;
+    }
+    91% {
+      translate: -0.3em -0.12em;
+      scale: 1 1;
+    }
+    96%,
+    100% {
+      translate: 0 0;
+      scale: 1 1;
+    }
+  }
+
+  @keyframes season-sit {
+    0%,
+    33%,
+    95%,
+    100% {
+      opacity: 1;
+    }
+    33.5%,
+    94.5% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes season-fly {
+    0%,
+    33%,
+    95%,
+    100% {
+      opacity: 0;
+    }
+    33.5%,
+    94.5% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes season-flap {
+    from {
+      scale: 1 1;
+    }
+    to {
+      scale: 1 0.25;
+    }
+  }
+
+  /* "vine": a flowering vine growing across the text. */
+  .season-vine {
+    position: absolute;
+    inset: -0.16em -0.3em -0.12em;
+    pointer-events: none;
+  }
+
+  /* The stem grows by uncovering it from left to right, at the same steady pace the
+     leaves and blossoms sprout. The clip reaches past the box, where the stem dips
+     and droops. */
+  .season-vine svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    animation: season-vine-grow 2.4s linear both;
+  }
+
+  .season-vine path {
+    fill: none;
+    stroke: #4f8a3a;
+    stroke-width: 2px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* Each leaf grows out of the stem from its base; each blossom opens from its heart. */
+  .season-leaf,
+  .season-blossom {
+    position: absolute;
+    rotate: var(--angle);
+    animation:
+      season-sprout 0.6s cubic-bezier(0.3, 1.5, 0.6, 1) var(--sprout) both,
+      season-leaf-sway var(--sway) ease-in-out calc(var(--sprout) + 0.6s) infinite alternate;
+  }
+
+  .season-leaf {
+    width: 0.17em;
+    height: 0.08em;
+    margin-top: -0.04em;
+    transform-origin: 0 50%;
+    border-radius: 0 100% 0 100%;
+    background: linear-gradient(160deg, #a5e070, #3f8f3a);
+  }
+
+  .season-blossom {
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    transform-origin: 50% 50%;
+    filter: drop-shadow(0 0 0.04em rgb(255 150 200 / 0.6));
+  }
+
+  .season-blossom svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Drawn again after a resize: already grown, still swaying. */
+  .season-grown svg {
+    animation-duration: 0s;
+  }
+
+  .season-grown .season-leaf,
+  .season-grown .season-blossom {
+    animation-duration: 0s, var(--sway);
+    animation-delay: 0s, 0s;
+  }
+
+  @keyframes season-vine-grow {
+    from {
+      clip-path: inset(-100% 100% -100% -10%);
+    }
+    to {
+      clip-path: inset(-100% -10% -100% -10%);
+    }
+  }
+
+  @keyframes season-sprout {
+    from {
+      scale: 0;
+    }
+    to {
+      scale: 1;
+    }
+  }
+
+  @keyframes season-leaf-sway {
+    from {
+      rotate: calc(var(--angle) - 6deg);
+    }
+    to {
+      rotate: calc(var(--angle) + 6deg);
+    }
+  }
+
+  /* "fireside": the cosy corner just after the end of the greeting, its floor on the
+     last line's baseline (--end-x and --end-y), about as tall as the letters. Placed
+     by the end of the text, not the host's edge, so on a narrow screen it stays
+     beside the words. */
+  .season-fireside {
+    position: absolute;
+    top: calc(var(--end-y, 0.85em) - 1.35em);
+    left: calc(var(--end-x, 100%) + 0.15em);
+    width: 1.35em;
+    height: 1.35em;
+    pointer-events: none;
+  }
+
+  .season-fireside svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* The fire's warm light: a soft round glow centered on the fire that fades out
+     completely before the edge of its box (closest-side), so no box shows. */
+  .season-hearth-glow {
+    position: absolute;
+    left: -0.6em;
+    bottom: -0.5em;
+    width: 1.6em;
+    height: 1.6em;
+    background: radial-gradient(
+      closest-side,
+      rgb(255 140 40 / 0.38),
+      rgb(255 120 30 / 0.12) 55%,
+      transparent
+    );
+    animation: season-hearth-flicker 1.4s ease-in-out infinite alternate;
+  }
+
+  .season-fireside .flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: season-flame 0.5s ease-in-out infinite alternate;
+  }
+
+  .season-fireside .flame.b {
+    animation-duration: 0.7s;
+    animation-delay: -0.2s;
+  }
+
+  .season-fireside .flame.c {
+    animation-duration: 0.6s;
+    animation-delay: -0.4s;
+  }
+
+  .season-fireside .steam {
+    fill: none;
+    stroke: rgb(255 255 255 / 0.6);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    animation: season-steam 2.6s ease-in-out infinite;
+  }
+
+  .season-fireside .steam + .steam {
+    animation-delay: -1.3s;
+  }
+
+  .season-fireside .sip {
+    transform-box: view-box;
+    transform-origin: 60px 92px;
+    animation: season-sip 6s ease-in-out infinite;
+  }
+
+  @keyframes season-hearth-flicker {
+    from {
+      opacity: 0.6;
+    }
+    40% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.8;
+    }
+  }
+
+  @keyframes season-flame {
+    from {
+      scale: 0.9 0.85;
+    }
+    to {
+      scale: 1.05 1.1;
+    }
+  }
+
+  @keyframes season-steam {
+    0% {
+      opacity: 0;
+      translate: 0 2px;
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      translate: -2px -12px;
+    }
+  }
+
+  @keyframes season-sip {
+    0%,
+    60%,
+    100% {
+      rotate: 0deg;
+      translate: 0 0;
+    }
+    70%,
+    82% {
+      rotate: -18deg;
+      translate: 0 -6px;
+    }
+  }
+
+  /* "lights": a wire running across the text, with bulbs on it. */
+  .season-lights {
+    --bulb-0: #ff4d4d;
+    --bulb-1: #3ddc84;
+    --bulb-2: #ffd24d;
+    --bulb-3: #4da6ff;
+    position: absolute;
+    /* Above the snow copies (z-index 1 to 3), so the wire crosses the letters. */
+    z-index: 4;
+    inset: -0.16em -0.3em -0.12em;
+    pointer-events: none;
+  }
+
+  .season-lights svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .season-lights path {
+    fill: none;
+    stroke: rgb(36 84 46 / 0.9);
+    stroke-width: 1.5px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* A bulb hangs from the wire by its socket, at a slight angle, and swings a little. */
+  .season-bulb {
+    position: absolute;
+    width: 0.085em;
+    height: 0.13em;
+    margin-left: -0.0425em;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: radial-gradient(circle at 35% 70%, rgb(255 255 255 / 0.7), var(--bulb) 45%);
+    box-shadow:
+      0 0 0.06em var(--bulb),
+      0 0 0.2em var(--bulb);
+    transform-origin: 50% 0;
+    rotate: var(--tilt);
+    animation:
+      season-twinkle var(--twinkle) ease-in-out infinite alternate,
+      season-swing var(--swing) ease-in-out infinite alternate;
+  }
+
+  .season-bulb::before {
+    content: "";
+    position: absolute;
+    top: -0.02em;
+    left: 50%;
+    width: 0.045em;
+    height: 0.04em;
+    translate: -50% 0;
+    border-radius: 0.01em;
+    background: rgb(36 84 46);
+  }
+
+  @keyframes season-twinkle {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.35;
+      box-shadow: 0 0 0.03em var(--bulb);
+    }
+  }
+
+  @keyframes season-swing {
+    from {
+      rotate: calc(var(--tilt) - 8deg);
+    }
+    to {
+      rotate: calc(var(--tilt) + 8deg);
+    }
+  }
+
+  @keyframes season-fall {
+    from {
+      transform: translateY(-10vh);
+    }
+    to {
+      transform: translateY(110vh);
+    }
+  }
+
+  @keyframes season-rise {
+    from {
+      transform: translateY(110vh);
+    }
+    to {
+      transform: translateY(-10vh);
+    }
+  }
+
+  @keyframes season-sway {
+    from {
+      transform: translateX(calc(var(--sway) * -1)) rotate(calc(var(--turn) * -1));
+    }
+    to {
+      transform: translateX(var(--sway)) rotate(var(--turn));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .season-palm,
+    .season-floatie,
+    .season-floatie-bob,
+    .season-floatie .ripples ellipse,
+    .season-tree,
+    .season-hearth-glow,
+    .season-fireside .flame,
+    .season-fireside .steam,
+    .season-fireside .sip,
+    .season-swallow,
+    .season-sitting,
+    .season-flying,
+    .season-flying .wings,
+    .season-sing .beak-open,
+    .season-sing .beak-shut,
+    .season-nest .chick,
+    .season-bulb,
+    .season-bat,
+    .season-bat .wing,
+    .season-witch,
+    .season-witch-bob,
+    .season-witch .cloak,
+    .season-vine svg,
+    .season-leaf,
+    .season-blossom {
+      animation: none;
+    }
+
+    /* Still birds: beaks shut, no notes; no steam off the mug. */
+    .season-sing .beak-open,
+    .season-note,
+    .season-fireside .steam {
+      display: none;
+    }
+  }
+</style>

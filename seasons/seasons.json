@@ -1,0 +1,123 @@
+{
+  "seasons": [
+    {
+      "id": "christmas",
+      "from": "12-01",
+      "to": "01-06",
+      "effects": ["snow", "lights"],
+      "particles": {
+        "glyphs": [
+          { "glyph": "❄︎", "weight": 4 },
+          { "glyph": "❅", "weight": 4 },
+          { "glyph": "❆", "weight": 4 },
+          { "glyph": "🎄", "weight": 1 },
+          { "glyph": "⭐", "weight": 1 },
+          { "glyph": "🎁", "weight": 1 },
+          { "glyph": "🎅", "weight": 1 }
+        ],
+        "count": 36,
+        "motion": "fall",
+        "color": "foreground",
+        "durationSeconds": [10, 20],
+        "sizeRem": [0.6, 1.4],
+        "swayPx": 30,
+        "spin": false
+      }
+    },
+    {
+      "id": "halloween",
+      "from": "10-24",
+      "to": "10-31",
+      "effects": ["spooky", "bats", "witch"],
+      "particles": {
+        "glyphs": [
+          { "glyph": "🍂", "weight": 3 },
+          { "glyph": "🦇", "weight": 2 },
+          { "glyph": "🎃", "weight": 1 }
+        ],
+        "count": 16,
+        "motion": "fall",
+        "color": "foreground",
+        "durationSeconds": [12, 22],
+        "sizeRem": [1, 1.8],
+        "swayPx": 90,
+        "spin": true
+      }
+    },
+    {
+      "id": "winter",
+      "from": "01-07",
+      "to": "03-19",
+      "effects": ["snow", "fireside"],
+      "particles": {
+        "glyphs": [
+          { "glyph": "❄︎", "weight": 1 },
+          { "glyph": "❅", "weight": 1 },
+          { "glyph": "❆", "weight": 1 }
+        ],
+        "count": 24,
+        "motion": "fall",
+        "color": "foreground",
+        "durationSeconds": [12, 24],
+        "sizeRem": [0.5, 1.1],
+        "swayPx": 25,
+        "spin": false
+      }
+    },
+    {
+      "id": "spring",
+      "from": "03-20",
+      "to": "06-20",
+      "effects": ["spring", "vine", "swallows"],
+      "particles": {
+        "glyphs": [
+          { "glyph": "🌸", "weight": 3 },
+          { "glyph": "🌼", "weight": 1 }
+        ],
+        "count": 14,
+        "motion": "fall",
+        "color": "foreground",
+        "durationSeconds": [14, 24],
+        "sizeRem": [0.7, 1.3],
+        "swayPx": 70,
+        "spin": true
+      }
+    },
+    {
+      "id": "summer",
+      "from": "06-21",
+      "to": "09-21",
+      "effects": ["beach", "palms", "umbrella", "floatie"],
+      "particles": {
+        "glyphs": [{ "glyph": "✦", "weight": 1 }],
+        "count": 18,
+        "motion": "rise",
+        "color": "glow",
+        "durationSeconds": [14, 26],
+        "sizeRem": [0.4, 0.9],
+        "swayPx": 20,
+        "spin": false
+      }
+    },
+    {
+      "id": "autumn",
+      "from": "09-22",
+      "to": "11-30",
+      "effects": ["autumn", "trees"],
+      "particles": {
+        "glyphs": [
+          { "glyph": "🍂", "weight": 3 },
+          { "glyph": "🍁", "weight": 2 },
+          { "glyph": "🍃", "weight": 1 }
+        ],
+        "count": 18,
+        "motion": "fall",
+        "color": "foreground",
+        "durationSeconds": [10, 20],
+        "sizeRem": [1, 1.8],
+        "swayPx": 80,
+        "spin": true
+      }
+    }
+  ]
+}

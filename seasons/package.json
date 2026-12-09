@@ -1,0 +1,11 @@
+{
+  "name": "@about-me/seasons",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Shared seasonal decorations for every implementation: data and drawings, no code.",
+  "type": "module",
+  "exports": {
+    "./seasons.json": "./seasons.json",
+    "./assets/*": "./assets/*"
+  }
+}

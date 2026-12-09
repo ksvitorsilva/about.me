@@ -8,19 +8,29 @@ export const getStaticPaths = localeStaticPaths;
 const name = "Vitor Silva";
 const locale = Astro.currentLocale ?? defaultLocale;
 const t = getMessages(locale);
+
+const greeting = format(t.home.greeting, { name });
 ---
 
 <Container seoTitle={t.meta.title} seoDesc={t.meta.description}>
   <div class="mx-auto w-full max-w-3xl px-6">
     <h1 class="text-center text-4xl text-balance drop-shadow-[0px_42px_42px_color-mix(in_oklab,var(--color-glow)_70%,transparent)] sm:text-5xl md:text-6xl">
-      <span
-        id="wave"
-        data-shelf-url={getRelativeLocaleUrl(locale, "shelf")}
-        class="inline-block origin-[70%_70%] transition-transform duration-150 select-none"
-      >
-        👋
-      </span>{" "}
-      {format(t.home.greeting, { name })}
+      <!-- Seasons.astro puts things around the whole greeting here (lights, bats). -->
+      <span data-season-around class="relative inline-block">
+        <span
+          id="wave"
+          data-shelf-url={getRelativeLocaleUrl(locale, "shelf")}
+          class="inline-block origin-[70%_70%] transition-transform duration-150 select-none"
+        >
+          👋
+        </span>{" "}
+        <!-- Seasons.astro restyles this text (snow, for example) without moving it.
+             Inline, so the greeting wraps next to the 👋 exactly as plain text would;
+             layered effects redraw it from data-text. -->
+        <span data-season-text data-text={greeting}>
+          {greeting}
+        </span>
+      </span>
     </h1>
     <div id="typed-strings" class="hidden">
       {t.home.roles.map((role) => (

@@ -20,6 +20,9 @@ importers:
       '@about-me/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@about-me/seasons':
+        specifier: workspace:*
+        version: link:../seasons
       '@about-me/themes':
         specifier: workspace:*
         version: link:../themes
@@ -55,6 +58,8 @@ importers:
   board-games: {}
 
   i18n: {}
+
+  seasons: {}
 
   themes: {}
 

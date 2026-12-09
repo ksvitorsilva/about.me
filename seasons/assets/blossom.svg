@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+  <!-- Five round petals (currentColor) around a golden heart. -->
+  <ellipse cx="10" cy="5" rx="3.6" ry="4.6" fill="currentColor" transform="rotate(0 10 10)" />
+  <ellipse cx="10" cy="5" rx="3.6" ry="4.6" fill="currentColor" transform="rotate(72 10 10)" />
+  <ellipse cx="10" cy="5" rx="3.6" ry="4.6" fill="currentColor" transform="rotate(144 10 10)" />
+  <ellipse cx="10" cy="5" rx="3.6" ry="4.6" fill="currentColor" transform="rotate(216 10 10)" />
+  <ellipse cx="10" cy="5" rx="3.6" ry="4.6" fill="currentColor" transform="rotate(288 10 10)" />
+  <circle cx="10" cy="10" r="2.6" fill="#ffcf3f" />
+</svg>

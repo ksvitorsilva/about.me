@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 72">
+  <!-- A witch flying right on her broom, a black cat riding behind her. The cloak is
+       its own group, so it can flutter in the wind. -->
+  <!-- Broom: bristles at the back, a binding, the handle. -->
+  <path d="M 24 45.5 Q 12 40 1 39 Q 5 46 0 52 Q 6 57 3 62 Q 14 58 25 53 Z" fill="#d9a441" />
+  <path d="M 22 47 L 6 44 M 22 49.5 L 4 51 M 22 51.5 L 7 58" stroke="#a8762a" stroke-width="1.1" stroke-linecap="round" />
+  <path d="M 21.5 45 L 27 44.3 L 27.8 52.2 L 22.4 53.2 Z" fill="#6b3b1f" />
+  <path d="M 27 48.3 L 114 39.5" stroke="#7a4a26" stroke-width="3.2" stroke-linecap="round" />
+  <!-- The cloak, streaming back. -->
+  <g class="cloak">
+    <path d="M 63 27 Q 53 29 44 33 Q 49 36 43 41 Q 51 43 58 44 Z" fill="#4a2766" />
+  </g>
+  <!-- The cat, sitting on the handle behind her, tail curled up. -->
+  <g fill="#1c0f22">
+    <path d="M 28 44 Q 22 40 25 33" fill="none" stroke="#1c0f22" stroke-width="2" stroke-linecap="round" />
+    <ellipse cx="33" cy="44" rx="5.6" ry="4.2" />
+    <circle cx="38" cy="39" r="3.4" />
+    <path d="M 35.5 37 L 35.8 32.6 L 38.2 36 Z M 39.2 36 L 41.6 33 L 41.4 37.4 Z" />
+  </g>
+  <circle cx="39.4" cy="38.6" r="0.7" fill="#ffd24d" />
+  <!-- Hair, blown back. -->
+  <path d="M 62 17 Q 53 19 47 27 Q 54 25.5 61 24.5 Z" fill="#ff7a1a" />
+  <!-- Dress and legs: a striped stocking and a pointed boot, resting forward. -->
+  <path d="M 58 27 Q 70 24 74 42 L 56 44.5 Q 54 35 58 27 Z" fill="#2b1838" />
+  <path d="M 66 42 L 76 52" stroke="#ff9a1f" stroke-width="3.4" stroke-linecap="round" />
+  <path d="M 68.6 44.6 L 70.6 46.6 M 72 48 L 74 50" stroke="#2b1838" stroke-width="3.6" />
+  <path d="M 74 50.5 Q 80 52 85 50 Q 83 54 76 55 Z" fill="#1a0f22" />
+  <!-- Arm reaching forward to hold the handle. -->
+  <path d="M 65 31 Q 73 35 80 41" fill="none" stroke="#2b1838" stroke-width="3.6" stroke-linecap="round" />
+  <circle cx="81" cy="41.4" r="2.2" fill="#a7d58c" />
+  <!-- Head, nose and eye. -->
+  <circle cx="66" cy="19.5" r="6" fill="#a7d58c" />
+  <path d="M 71 18.5 L 76.5 21.5 L 71 22.6 Z" fill="#8cc272" />
+  <circle cx="68.8" cy="18.2" r="0.9" fill="#1a0f22" />
+  <!-- Hat: a wide brim and a crooked cone bending back, with an orange band. -->
+  <ellipse cx="65" cy="13.5" rx="10.5" ry="2.4" fill="#2b1838" />
+  <path d="M 58.5 13.5 L 72 13.5 Q 66 6 53 1.5 Q 61 7 58.5 13.5 Z" fill="#2b1838" />
+  <path d="M 59.6 11.6 L 71 11.6" stroke="#ff9a1f" stroke-width="1.6" />
+</svg>
