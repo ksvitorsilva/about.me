@@ -26,6 +26,6 @@
     "@astrojs/check": "^0.9.12",
     "@astrojs/compiler-rs": "^0.5.3",
     "typescript": "^6.0.3",
-    "vite-plus": "^1.9.0"
+    "vite-plus": "^1.12.0"
   }
 }
